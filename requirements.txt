@@ -3,3 +3,4 @@ openpyxl>=3.1
 networkx>=3.0
 plotly>=5.0
 streamlit>=1.30
+kaleido>=0.2.1

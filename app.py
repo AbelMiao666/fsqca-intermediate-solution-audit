@@ -35,6 +35,8 @@ from core import (
     term_to_expr,
 )
 from visualization import (
+    apply_paper_style,
+    figure_to_image_bytes,
     conflict_path_figure,
     directional_hasse_graph,
     graph_figure,
@@ -347,6 +349,119 @@ def display_dataframe(df: pd.DataFrame, height: int = 350) -> None:
     st.dataframe(df, use_container_width=True, height=height)
 
 
+def _figure_for_export(fig: go.Figure) -> go.Figure:
+    """Return a copy of a figure for file export.
+
+    The Streamlit page can keep its on-screen title, but exported figures are
+    intended for journal insertion where captions provide the title. Therefore
+    the exported copy removes the Plotly title and reduces the top margin.
+
+    Important: Plotly layout objects such as ``layout.margin`` are not plain
+    dictionaries. Use ``to_plotly_json()`` before editing them; otherwise
+    ``dict(export_fig.layout.margin)`` may raise errors such as
+    ``dictionary update sequence element #0 has length ...`` during export.
+    """
+    export_fig = go.Figure(fig)
+    export_fig.update_layout(title=None)
+
+    if export_fig.layout.margin is not None:
+        margin = export_fig.layout.margin.to_plotly_json()
+    else:
+        margin = {}
+    margin = {k: v for k, v in margin.items() if v is not None}
+    margin["t"] = min(int(margin.get("t", 40) or 40), 30)
+    margin.setdefault("l", 60)
+    margin.setdefault("r", 40)
+    margin.setdefault("b", 60)
+    export_fig.update_layout(margin=margin)
+    return export_fig
+
+
+def _set_all_integer_ticks(fig: go.Figure, values, axis: str = "x") -> go.Figure:
+    """Force Plotly to display every integer/category-like tick value."""
+    ticks = []
+    for v in list(values):
+        try:
+            iv = int(v)
+            if float(v) == iv:
+                ticks.append(iv)
+            else:
+                ticks.append(v)
+        except Exception:
+            ticks.append(v)
+    ticks = list(dict.fromkeys(ticks))
+    if not ticks:
+        return fig
+    ticktext = [str(v) for v in ticks]
+    if axis == "x":
+        fig.update_xaxes(tickmode="array", tickvals=ticks, ticktext=ticktext)
+    else:
+        fig.update_yaxes(tickmode="array", tickvals=ticks, ticktext=ticktext)
+    return fig
+
+
+def render_figure_downloads(
+    fig: go.Figure,
+    base_name: str,
+    width: int = 1400,
+    height: int = 900,
+) -> None:
+    """Lazily render PDF/PNG export controls for a Plotly figure.
+
+    The previous implementation generated PDF and PNG bytes during page
+    rendering. In Streamlit this happens on every rerun, so page switching
+    becomes slow. This version generates the file only after the user clicks
+    the corresponding button.
+    """
+    if fig is None or len(fig.data) == 0:
+        return
+
+    with st.expander("Export this figure / 导出当前图片", expanded=False):
+        export_format = st.radio(
+            "Format / 格式",
+            options=["pdf", "png"],
+            horizontal=True,
+            key=f"{base_name}_export_format",
+        )
+
+        scale = 2 if export_format == "pdf" else 3
+        mime = "application/pdf" if export_format == "pdf" else "image/png"
+        file_name = f"{base_name}.{export_format}"
+        state_key = f"{base_name}_{export_format}_bytes"
+
+        if st.button(
+            f"Generate {export_format.upper()} / 生成 {export_format.upper()}",
+            key=f"{base_name}_generate_{export_format}",
+        ):
+            try:
+                with st.spinner(f"Generating {export_format.upper()} file. Please wait... / 正在生成文件，请稍候..."):
+                    export_fig = _figure_for_export(fig)
+                    st.session_state[state_key] = figure_to_image_bytes(
+                        export_fig,
+                        fmt=export_format,
+                        width=width,
+                        height=height,
+                        scale=scale,
+                    )
+            except Exception as exc:
+                st.warning(
+                    "Figure export failed. If Kaleido is not installed, install it with "
+                    "`pip install -U kaleido`. If Kaleido is already installed, "
+                    "check the figure object and export settings. "
+                    f"Export error: {exc}"
+                )
+                return
+
+        if state_key in st.session_state:
+            st.download_button(
+                label=f"Download {export_format.upper()} / 下载 {export_format.upper()}",
+                data=st.session_state[state_key],
+                file_name=file_name,
+                mime=mime,
+                key=f"{base_name}_download_{export_format}",
+            )
+
+
 # ---------------------------------------------------------------------------
 # Rule-based audit diagnostics
 # ---------------------------------------------------------------------------
@@ -618,11 +733,59 @@ def run_analysis(uploaded_file, frequency_cutoff: float, raw_cutoff: float, pri_
 
 
 def pnr_chart(lang: str, data) -> go.Figure:
+    """P/N/R donut chart with safe margins and explicit slice colors.
+
+    The chart is displayed in a relatively narrow column on Step 1. Using
+    inside labels and explicit colors prevents label clipping and avoids
+    black-only PDF/PNG exports.
+    """
     names = ["P", "N", "R"]
     values = [len(data.P), len(data.N), len(data.R)]
-    fig = px.pie(names=names, values=values, hole=0.55, title=_t(lang, "pnr_distribution"))
-    fig.update_traces(textinfo="label+value+percent")
-    fig.update_layout(height=360, margin=dict(l=10, r=10, t=55, b=10))
+    colors = ["#2ca02c", "#d62728", "#1f77b4"]
+
+    fig = go.Figure(
+        data=[
+            go.Pie(
+                labels=names,
+                values=values,
+                hole=0.55,
+                sort=False,
+                marker=dict(
+                    colors=colors,
+                    line=dict(color="white", width=2),
+                ),
+                textinfo="label+value+percent",
+                textposition="inside",
+                insidetextfont=dict(size=16, color="white"),
+                outsidetextfont=dict(size=16, color="black"),
+                hovertemplate="%{label}<br>count=%{value}<br>%{percent}<extra></extra>",
+            )
+        ]
+    )
+
+    fig.update_layout(
+        title=dict(
+            text=_t(lang, "pnr_distribution"),
+            x=0.5,
+            xanchor="center",
+            font=dict(size=22, color="black"),
+        ),
+        showlegend=True,
+        legend=dict(
+            orientation="v",
+            x=1.02,
+            y=0.5,
+            font=dict(size=16, color="black"),
+        ),
+        height=430,
+        margin=dict(l=30, r=90, t=80, b=30),
+        paper_bgcolor="white",
+        plot_bgcolor="white",
+        font=dict(size=18, color="black"),
+    )
+
+    # Do not call apply_paper_style here, because a global trace text update
+    # can override the white inside labels needed for small donut slices.
     return fig
 
 
@@ -652,8 +815,9 @@ def pi_chart_figure(lang: str, data, pars_covers: Sequence[Cover]) -> go.Figure:
         text=text,
         hovertemplate="PI=%{y}<br>positive row=%{x}<br>%{text}<extra></extra>",
     ))
-    fig.update_layout(title=_t(lang, "pi_chart"), height=max(360, min(900, 26 * max(1, len(pis)) + 120)), xaxis_title="P", yaxis_title="prime implicant")
-    return fig
+    fig.update_layout(title=_t(lang, "pi_chart"), height=max(360, min(900, 30 * max(1, len(pis)) + 140)), xaxis_title="P", yaxis_title="prime implicant")
+    fig.update_xaxes(tickmode="array", tickvals=x_labels, ticktext=x_labels)
+    return apply_paper_style(fig, base_font_size=20, show_grid=False)
 
 
 def selected_cover_chart(lang: str, data, pars_covers: Sequence[Cover], selected_idx: int) -> pd.DataFrame:
@@ -692,7 +856,9 @@ def boundary_overlap_figure(lang: str, data, pars_covers: Sequence[Cover]) -> go
         hovertemplate="%{y} vs %{x}<br>Jaccard=%{z:.3f}<extra></extra>",
     ))
     fig.update_layout(title=_t(lang, "boundary_overlap_chart"), height=520)
-    return fig
+    fig.update_xaxes(tickmode="array", tickvals=labels, ticktext=labels)
+    fig.update_yaxes(tickmode="array", tickvals=labels, ticktext=labels)
+    return apply_paper_style(fig, base_font_size=20, show_grid=False)
 
 
 def boundary_size_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figure:
@@ -701,7 +867,8 @@ def boundary_size_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figur
         return go.Figure()
     fig = px.bar(df, x="parsimonious_id", y="boundary_size_BS", hover_data=["expression"], title=_t(lang, "boundary_size_chart"))
     fig.update_layout(height=420, xaxis_title="tied PI-cover ID", yaxis_title="|B_S|")
-    return fig
+    _set_all_integer_ticks(fig, df["parsimonious_id"].tolist(), axis="x")
+    return apply_paper_style(fig, base_font_size=20)
 
 
 def path_stability_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figure:
@@ -723,8 +890,10 @@ def path_stability_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figu
         hover_data=[c for c in ["stability_ratio", "record_ids", "parsimonious_ids"] if c in df.columns],
         title=_t(lang, "path_stability"),
     )
-    fig.update_layout(height=max(360, min(760, 42 * len(df) + 130)), xaxis_title="number of records", yaxis_title="path")
-    return fig
+    fig.update_layout(height=max(360, min(760, 46 * len(df) + 150)), xaxis_title="number of records", yaxis_title="path")
+    max_records = int(df["n_records"].max()) if "n_records" in df.columns and not df.empty else 0
+    _set_all_integer_ticks(fig, range(0, max_records + 1), axis="x")
+    return apply_paper_style(fig, base_font_size=20)
 
 
 def minterm_stability_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figure:
@@ -740,7 +909,7 @@ def minterm_stability_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.F
     )
     fig = px.bar(plot_df, x="row_type", y="count", color="stability_class", barmode="group", title=_t(lang, "minterm_stability_chart"))
     fig.update_layout(height=420, xaxis_title="row type", yaxis_title="number of minterms")
-    return fig
+    return apply_paper_style(fig, base_font_size=20)
 
 def ga_gb_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figure:
     inter_df = frames.get("Intermediate_All", pd.DataFrame()).copy()
@@ -755,7 +924,8 @@ def ga_gb_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figure:
     fig = px.bar(plot_df, x="record_id", y="size", color="set", barmode="group",
                  hover_data=["parsimonious_id", "intermediate_expr"], title=_t(lang, "ga_gb_chart"))
     fig.update_layout(height=430, xaxis_title="record ID", yaxis_title="size")
-    return fig
+    _set_all_integer_ticks(fig, sorted(plot_df["record_id"].unique()), axis="x")
+    return apply_paper_style(fig, base_font_size=20)
 
 
 def remainder_flow_figure(lang: str, pair_result, data) -> go.Figure:
@@ -767,7 +937,7 @@ def remainder_flow_figure(lang: str, pair_result, data) -> go.Figure:
     ]
     fig = go.Figure(go.Funnel(y=[s[0] for s in steps], x=[s[1] for s in steps], textinfo="value+percent initial"))
     fig.update_layout(title=_t(lang, "remainder_flow"), height=430)
-    return fig
+    return apply_paper_style(fig, base_font_size=20, show_grid=False)
 
 
 def automatic_summary(lang: str, data, complex_covers, pars_covers, pair_results, conflicts) -> List[str]:
@@ -846,7 +1016,9 @@ def render_step_1(lang: str, data, frames: Dict[str, pd.DataFrame]) -> None:
     cols[3].metric(_t(lang, "remainders"), len(data.R))
     c1, c2 = st.columns([1.05, 1.45])
     with c1:
-        st.plotly_chart(pnr_chart(lang, data), use_container_width=True)
+        fig = pnr_chart(lang, data)
+        st.plotly_chart(fig, use_container_width=True)
+        render_figure_downloads(fig, "step1_pnr_distribution")
     with c2:
         st.markdown(f"**{_t(lang, 'detected_columns')}**")
         st.json({
@@ -885,12 +1057,16 @@ def render_step_2(lang: str, data, directions, conflicts, frames: Dict[str, pd.D
             format_func=lambda i: f"{minterm_to_config(pairs[i][0], data.condition_cols)} → {minterm_to_config(pairs[i][1], data.condition_cols)}",
         )
         p, n = pairs[pick]
-        st.plotly_chart(conflict_path_figure(data.universe, directions, p, n, data.condition_cols), use_container_width=True)
+        fig = conflict_path_figure(data.universe, directions, p, n, data.condition_cols)
+        st.plotly_chart(fig, use_container_width=True)
+        render_figure_downloads(fig, "step2_direction_conflict_path")
 
 
 def render_step_3(lang: str, data, pars_covers, frames: Dict[str, pd.DataFrame]) -> None:
     show_step_header(lang, "step3_title", "step3_why")
-    st.plotly_chart(pi_chart_figure(lang, data, pars_covers), use_container_width=True)
+    fig = pi_chart_figure(lang, data, pars_covers)
+    st.plotly_chart(fig, use_container_width=True)
+    render_figure_downloads(fig, "step3_pi_chart")
     st.caption(_t(lang, "pi_chart_caption"))
     c1, c2 = st.columns([1.1, 1.0])
     with c1:
@@ -911,10 +1087,14 @@ def render_step_4(lang: str, data, pars_covers, frames: Dict[str, pd.DataFrame])
     show_step_header(lang, "step4_title", "step4_why")
     c1, c2 = st.columns([1.0, 1.0])
     with c1:
-        st.plotly_chart(boundary_size_figure(lang, frames), use_container_width=True)
+        fig = boundary_size_figure(lang, frames)
+        st.plotly_chart(fig, use_container_width=True)
+        render_figure_downloads(fig, "step4_boundary_size")
     with c2:
         if len(pars_covers) > 1:
-            st.plotly_chart(boundary_overlap_figure(lang, data, pars_covers), use_container_width=True)
+            fig = boundary_overlap_figure(lang, data, pars_covers)
+            st.plotly_chart(fig, use_container_width=True)
+            render_figure_downloads(fig, "step4_boundary_overlap")
     with st.expander(_t(lang, "boundary_table"), expanded=False):
         display_dataframe(frames.get("Parsimonious_Covers", pd.DataFrame()), height=420)
 
@@ -923,7 +1103,9 @@ def render_step_5(lang: str, data, directions, complex_covers, pars_covers, pair
     show_step_header(lang, "step5_title", "step5_why")
     render_audit_card(lang, diagnose_intermediate(lang, pars_covers, pair_results))
     st.markdown(f"**{_t(lang, 'path_stability_audit')}**")
-    st.plotly_chart(path_stability_figure(lang, frames), use_container_width=True)
+    fig = path_stability_figure(lang, frames)
+    st.plotly_chart(fig, use_container_width=True)
+    render_figure_downloads(fig, "figure4_path_stability")
     path_df = frames.get("Path_Stability", pd.DataFrame())
     if not path_df.empty:
         p1, p2 = st.columns([1.0, 1.0])
@@ -974,12 +1156,16 @@ def render_step_5(lang: str, data, directions, complex_covers, pars_covers, pair
                 key="term_pair_pick",
             )
             _, _, cterm, sterm = pair_options[pick]
-            st.plotly_chart(term_pair_subgraph(data.universe, directions, cterm, sterm, data.condition_cols, data.P, data.N, r.used_remainders, r.GA, r.GB), use_container_width=True)
+            fig = term_pair_subgraph(data.universe, directions, cterm, sterm, data.condition_cols, data.P, data.N, r.used_remainders, r.GA, r.GB)
+            st.plotly_chart(fig, use_container_width=True)
+            render_figure_downloads(fig, "step5_term_pair_local_graph")
     if len(data.condition_cols) <= 7 and pair_results:
         with st.expander(_t(lang, "overall_hasse"), expanded=False):
             r = pair_results[0]
             G = directional_hasse_graph(data.universe, directions)
-            st.plotly_chart(graph_figure(G, data.condition_cols, data.P, data.N, r.used_remainders, r.GA, r.GB, title=_t(lang, "overall_hasse")), use_container_width=True)
+            fig = graph_figure(G, data.condition_cols, data.P, data.N, r.used_remainders, r.GA, r.GB, title=_t(lang, "overall_hasse"))
+            st.plotly_chart(fig, use_container_width=True)
+            render_figure_downloads(fig, "step5_overall_hasse")
     elif len(data.condition_cols) > 7:
         st.info(_t(lang, "hasse_disabled_7"))
 
@@ -994,11 +1180,17 @@ def render_step_6(lang: str, data, pair_results, frames: Dict[str, pd.DataFrame]
             format_func=lambda i: f"record {i+1}: {pair_results[i].intermediate_expr}",
             key="flow_record",
         )
-        st.plotly_chart(remainder_flow_figure(lang, pair_results[rec_idx], data), use_container_width=True)
-    st.plotly_chart(ga_gb_figure(lang, frames), use_container_width=True)
+        fig = remainder_flow_figure(lang, pair_results[rec_idx], data)
+        st.plotly_chart(fig, use_container_width=True)
+        render_figure_downloads(fig, "step6_remainder_flow")
+    fig = ga_gb_figure(lang, frames)
+    st.plotly_chart(fig, use_container_width=True)
+    render_figure_downloads(fig, "step6_ga_gb_counts")
     status_df = frames.get("Remainder_Status", pd.DataFrame())
     if not status_df.empty:
-        st.plotly_chart(remainder_status_heatmap(status_df, title=_t(lang, "status_heatmap"), language=lang), use_container_width=True)
+        fig = remainder_status_heatmap(status_df, title=_t(lang, "status_heatmap"), language=lang, base_font_size=18)
+        st.plotly_chart(fig, use_container_width=True)
+        render_figure_downloads(fig, "figure5_remainder_status")
     with st.expander(_t(lang, "status_table"), expanded=False):
         display_dataframe(status_df, height=460)
     with st.expander(_t(lang, "stability_summary"), expanded=False):
@@ -1006,7 +1198,9 @@ def render_step_6(lang: str, data, pair_results, frames: Dict[str, pd.DataFrame]
 
     st.markdown(f"**{_t(lang, 'minterm_stability_audit')}**")
     st.caption(_t(lang, "stable_minterms_note"))
-    st.plotly_chart(minterm_stability_figure(lang, frames), use_container_width=True)
+    fig = minterm_stability_figure(lang, frames)
+    st.plotly_chart(fig, use_container_width=True)
+    render_figure_downloads(fig, "step6_minterm_stability")
     minterm_df = frames.get("Minterm_Stability", pd.DataFrame())
     if not minterm_df.empty:
         stable_in = minterm_df[minterm_df["stability_class"] == "stable_in_UT"].copy()
