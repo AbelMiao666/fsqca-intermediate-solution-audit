@@ -28,7 +28,8 @@ from core import (
 STATUS_COLOR = {
     "P": "#2ca02c",
     "N": "#d62728",
-    "used": "#1f77b4",
+    "admitted": "#1f77b4",
+    "used": "#1f77b4",  # backward compatibility
     "GA": "#ff7f0e",
     "GB": "#9467bd",
     "reachable_other": "#8c564b",
@@ -224,7 +225,7 @@ def status_for_node(
     if x in N:
         return "N"
     if x in used:
-        return "used"
+        return "admitted"
     if x in GA:
         return "GA"
     if x in GB:
@@ -278,7 +279,8 @@ def graph_figure(
     label_map = {
         "P": "P positive rows",
         "N": "N negative rows",
-        "used": "used remainders",
+        "admitted": "admitted remainders",
+        "used": "admitted remainders",
         "GA": "GA",
         "GB": "GB",
         "reachable_other": "reachable other",
@@ -387,50 +389,93 @@ def term_pair_subgraph(
 
 def remainder_status_heatmap(
     status_df: pd.DataFrame,
-    title: str = "Remainder status across covers",
+    title: str = "Remainder status across cover-pair records",
     language: str = "en",
     paper_style: bool = True,
     base_font_size: int = 18,
 ) -> go.Figure:
-    """Create a heatmap of audit-relevant logical remainder statuses.
+    """Create a heatmap of logical-remainder status profiles.
 
-    Rows that are classified as ``not_reachable`` in every tied PI-cover
-    record are removed, because they add height without adding useful
-    information to the status-change visualization.
-
-    Color mapping is fixed and does not depend on Plotly's auto-scaling:
-    - GB: purple;
-    - GA: orange;
-    - used: blue.
-
-    The colorbar is deliberately retained.
+    The heatmap now uses the paper's cover-pair notation.  Each column is a
+    record with an explicit ``(C_i,S_j)`` label, and the hover text reports the
+    corresponding complex and parsimonious expressions.  Status labels are
+    rendered as admitted, G^A_ij, and G^B_ij rather than the older used/GA/GB
+    labels.
     """
     if status_df.empty:
         return go.Figure()
 
-    pivot = status_df.pivot_table(
+    df = status_df.copy()
+    required = {"record_id", "remainder_config", "status"}
+    if not required <= set(df.columns):
+        return go.Figure()
+
+    # Normalize older reports if needed.
+    df["status"] = df["status"].replace({"used": "admitted"})
+
+    pivot = df.pivot_table(
         index="remainder_config",
         columns="record_id",
         values="status",
         aggfunc="first",
     )
 
-    # Keep only rows that are audit-relevant at least once.
-    # This removes logical remainders that are always not directionally reachable.
-    audit_statuses = {"used", "GA", "GB"}
+    audit_statuses = {"admitted", "GA", "GB"}
     keep_rows = pivot.apply(lambda row: any(str(v) in audit_statuses for v in row), axis=1)
     pivot = pivot.loc[keep_rows]
-
     if pivot.empty:
         return go.Figure()
 
-    # Discrete status coding. Fix zmin/zmax so that GB is always purple and
-    # never mapped to a white/low-end background by Plotly auto-scaling.
-    order = {"GB": 0, "GA": 1, "used": 2}
-    z = pivot.apply(lambda col: col.map(lambda v: order.get(str(v), None))).values
-    hover = pivot.astype(str).values
+    # Metadata for x-axis labels and hover text.
+    meta_cols = [c for c in ["record_id", "complex_id", "parsimonious_id", "cover_pair", "complex_expr", "parsimonious_expr"] if c in df.columns]
+    meta = df[meta_cols].drop_duplicates("record_id").set_index("record_id") if meta_cols else pd.DataFrame()
 
     record_ids = list(pivot.columns)
+    x_ticktext = []
+    x_custom_labels = []
+    for rid in record_ids:
+        if not meta.empty and rid in meta.index:
+            row = meta.loc[rid]
+            ci = row.get("complex_id", "?")
+            sj = row.get("parsimonious_id", "?")
+            label = f"{rid}<br>(C{ci}, S{sj})"
+            long_label = f"record {rid}; C{ci}, S{sj}"
+        else:
+            label = str(rid)
+            long_label = f"record {rid}"
+        x_ticktext.append(label)
+        x_custom_labels.append(long_label)
+
+    code = {"GB": 0, "GA": 1, "admitted": 2, "used": 2}
+    z = pivot.apply(lambda col: col.map(lambda v: code.get(str(v), None))).values
+
+    # Cell-level hover strings explicitly identify the ij status.
+    hover_rows = []
+    for rem, row in pivot.iterrows():
+        hrow = []
+        for rid, status in row.items():
+            status_str = str(status)
+            if not meta.empty and rid in meta.index:
+                mrow = meta.loc[rid]
+                ci = mrow.get("complex_id", "?")
+                sj = mrow.get("parsimonious_id", "?")
+                cexpr = mrow.get("complex_expr", "")
+                sexpr = mrow.get("parsimonious_expr", "")
+                if status_str == "admitted" or status_str == "used":
+                    disp = f"Admitted in E_{{{ci}{sj}}}"
+                elif status_str == "GA":
+                    disp = f"G^A_{{{ci}{sj}}}"
+                elif status_str == "GB":
+                    disp = f"G^B_{{{ci}{sj}}}"
+                else:
+                    disp = status_str
+                hrow.append(
+                    f"remainder={rem}<br>record={rid} (C{ci}, S{sj})"
+                    f"<br>status={disp}<br>C_i={cexpr}<br>S_j={sexpr}"
+                )
+            else:
+                hrow.append(f"remainder={rem}<br>record={rid}<br>status={status_str}")
+        hover_rows.append(hrow)
 
     fig = go.Figure(data=go.Heatmap(
         z=z,
@@ -439,43 +484,42 @@ def remainder_status_heatmap(
         zmin=0,
         zmax=2,
         colorscale=[
-            [0.0, "#9467bd"], [0.333333, "#9467bd"],      # GB: purple
-            [0.333334, "#ff7f0e"], [0.666666, "#ff7f0e"],  # GA: orange
-            [0.666667, "#1f77b4"], [1.0, "#1f77b4"],      # used: blue
+            [0.0, "#9467bd"], [0.333333, "#9467bd"],      # G^B_ij: purple
+            [0.333334, "#ff7f0e"], [0.666666, "#ff7f0e"],  # G^A_ij: orange
+            [0.666667, "#1f77b4"], [1.0, "#1f77b4"],      # admitted: blue
         ],
         colorbar=dict(
-            title="status",
+            title="Status",
             tickmode="array",
             tickvals=[0, 1, 2],
-            ticktext=["GB", "GA", "used"],
+            ticktext=["G^B_ij", "G^A_ij", "Admitted"],
             tickfont=dict(
                 family=PAPER_FONT_FAMILY,
                 size=max(base_font_size - 2, 10),
                 color=PAPER_TEXT_COLOR,
             ),
         ),
-        text=hover,
-        hovertemplate="remainder=%{y}<br>record=%{x}<br>status=%{text}<extra></extra>",
+        text=hover_rows,
+        hovertemplate="%{text}<extra></extra>",
+        xgap=1,
+        ygap=1,
     ))
 
     fig.update_layout(
         title=title,
-        height=max(500, min(1400, 30 * len(pivot.index) + 140)),
-        margin=dict(l=130, r=100, t=80, b=80),
+        height=max(500, min(1400, 30 * len(pivot.index) + 160)),
+        margin=dict(l=150, r=130, t=90, b=105),
     )
-
     fig.update_xaxes(
-        title_text="record ID",
+        title_text="Cover-pair record ID",
         tickmode="array",
         tickvals=record_ids,
-        ticktext=[str(x) for x in record_ids],
+        ticktext=x_ticktext,
     )
-    fig.update_yaxes(title_text="")
+    fig.update_yaxes(title_text="Directionally reachable logical remainder")
 
     if paper_style:
         fig = apply_paper_style(fig, base_font_size=base_font_size, show_grid=False)
-        # Some Plotly versions do not reliably inherit colorbar tick fonts
-        # from the layout, so reset only supported colorbar properties here.
         for trace in fig.data:
             if isinstance(trace, go.Heatmap):
                 trace.colorbar.tickfont = dict(
@@ -483,6 +527,4 @@ def remainder_status_heatmap(
                     size=max(base_font_size - 2, 10),
                     color=PAPER_TEXT_COLOR,
                 )
-
     return fig
-

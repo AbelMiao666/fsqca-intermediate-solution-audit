@@ -3,7 +3,7 @@
 Core functions for the fsQCA Logical Remainder Transparency Tool.
 
 This module contains truth-table parsing, Boolean minimization, direction
-checking, logical-remainder classification, and Excel report generation.
+checking, logical-remainder admission/exclusion classification, and Excel report generation.
 It is designed to be imported by the Streamlit app and should not require
 command-line arguments.
 """
@@ -401,11 +401,11 @@ def minimize_tied_covers(on_set: Set[Minterm], dc_set: Set[Minterm], universe: S
     count is not used to collapse ties because fsQCA may still present those
     prime implicants as tied choices.
 
-    Important: tied PI-cover alternatives are interchangeable only in the
+    Important: tied parsimonious-cover alternatives are interchangeable only in the
     PI-chart sense: they cover the target positive rows under the same
     minimization problem. They are not necessarily logically equivalent over
     the full 2^k Boolean space. Therefore their full coverage region
-    B_S=Gamma(S) may differ, which is precisely what the audit reports.
+    B_j=Gamma(S_j) may differ, which is precisely what the audit reports.
     """
     covers = minimize_all(on_set, dc_set, universe, max_covers=max_covers)
     if not covers:
@@ -495,8 +495,8 @@ class PairResult:
     GB: Set[Minterm]
 
 
-def compute_ET(C: Cover, S: Cover, P: Set[Minterm], R: Set[Minterm], universe: Set[Minterm], d: Sequence[Optional[int]]) -> Set[Minterm]:
-    ET: Set[Minterm] = set()
+def compute_E(C: Cover, S: Cover, P: Set[Minterm], R: Set[Minterm], universe: Set[Minterm], d: Sequence[Optional[int]]) -> Set[Minterm]:
+    E: Set[Minterm] = set()
     cov_cache: Dict[Term, Set[Minterm]] = {}
 
     def cov(t: Term) -> Set[Minterm]:
@@ -510,8 +510,12 @@ def compute_ET(C: Cover, S: Cover, P: Set[Minterm], R: Set[Minterm], universe: S
         for s in S:
             cov_s = cov(s)
             if cov_c <= cov_s:
-                ET |= (R & cov_s & up_c)
-    return ET
+                E |= (R & cov_s & up_c)
+    return E
+
+
+# Backward-compatible alias for older notebooks/scripts.
+compute_ET = compute_E
 
 
 def cover_sort_key(cover: Cover, conditions: Optional[Sequence[str]] = None) -> Tuple[int, int, str]:
@@ -528,8 +532,8 @@ def select_standard_cover(covers: List[Cover], conditions: Sequence[str]) -> Cov
     """Select one deterministic cover from a list.
 
     This helper is retained for possible downstream reporting tasks. The main
-    audit does not collapse tied PI-cover alternatives into a single standard
-    cover; it reports each tied PI-cover and its own parsimonious boundary B_S.
+    audit does not collapse tied cover alternatives into a single standard
+    cover; it reports each parsimonious-cover alternative and its own boundary B_j.
     """
     if not covers:
         return tuple()
@@ -542,9 +546,9 @@ def equivalent_covers_for_region(region: Set[Minterm],
     """Enumerate simplified expressions whose coverage is exactly `region`.
 
     This helper is used only to simplify a computed intermediate generation
-    region U_T. Returned expressions are logically equivalent over the full
-    Boolean space because they cover exactly the same U_T. This is distinct
-    from tied PI-cover alternatives, whose B_S regions may differ.
+    region P ∪ E_ij. Returned expressions are logically equivalent over the full
+    Boolean space because they cover exactly the same P ∪ E_ij region. This is distinct
+    from cover-pair alternatives, whose admitted-remainder sets E_ij may differ.
     """
     covers = minimize_all(region, set(), universe, max_covers=max_covers)
     exact = [c for c in covers if gamma_cover(c, universe) == set(region)]
@@ -567,7 +571,7 @@ def analyze_all(data: TruthTableData,
     # key correction is here: do NOT filter by exact full-space Gamma(S).
     # fsQCA's tied parsimonious covers are alternatives in the PI-chart
     # sense: each covers the target positive rows, but their full Boolean
-    # span B_S=Gamma(S) may differ. The audit keeps this variation visible.
+    # span B_j=Gamma(S_j) may differ. The audit keeps this variation visible.
     pars_covers = minimize_tied_covers(P, R, U, max_covers=max_covers)
 
     pair_results: List[PairResult] = []
@@ -577,9 +581,9 @@ def analyze_all(data: TruthTableData,
         for si, S in enumerate(pars_covers, start=1):
             S_expr = cover_to_expr(S, conditions)
             BS = gamma_cover(S, U)
-            ET = compute_ET(C, S, P, R, U, directions)
-            UT = set(P) | ET
-            used_remainders = UT & R
+            Eij = compute_E(C, S, P, R, U, directions)
+            UT = set(P) | Eij
+            used_remainders = Eij
             UMS = set(P) | (R & BS & up_closure(P, U, directions))
             UMR = set(P) | (R & up_closure(P, U, directions))
             GA = UMS - UT
@@ -624,6 +628,42 @@ def minterm_list_str(xs: Iterable[Minterm], conditions: Sequence[str], max_items
     return "; ".join(minterm_to_config(x, conditions) for x in rows)
 
 
+def pi_chart_dataframe(data: TruthTableData,
+                       on_set: Set[Minterm],
+                       dc_set: Set[Minterm],
+                       minimization: str) -> pd.DataFrame:
+    """Return the prime-implicant chart used by one minimization problem.
+
+    The complex chart uses ``on_set=P`` and ``dc_set=empty set``.  The
+    parsimonious chart uses ``on_set=P`` and ``dc_set=R``.  The target columns
+    are the positive rows to be covered.  This table makes the PI-chart source
+    of both C_i and S_j alternatives explicit in the exported report.
+    """
+    conditions = data.condition_cols
+    U = data.universe
+    pis = sorted(prime_implicants(on_set, dc_set, U), key=term_key)
+    target_rows = sorted(on_set, key=bitstr)
+    rows = []
+    for pi_id, pi in enumerate(pis, start=1):
+        cov = gamma(pi, U)
+        row = {
+            "minimization": minimization,
+            "pi_id": pi_id,
+            "prime_implicant": term_to_expr(pi, conditions),
+            "term_pattern": term_to_pattern(pi),
+            "n_literals": sum(v is not None for v in pi),
+            "full_coverage_size": len(cov),
+            "target_positive_rows_covered": len(cov & set(on_set)),
+            "logical_remainders_covered": len(cov & data.R),
+            "observed_negative_rows_covered": len(cov & data.N),
+        }
+        for target in target_rows:
+            col = minterm_to_config(target, conditions)
+            row[col] = 1 if target in cov else 0
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def make_report(data: TruthTableData,
                 complex_covers: List[Cover],
                 pars_covers: List[Cover],
@@ -647,7 +687,7 @@ def make_report(data: TruthTableData,
         {"Item": "|R|", "Value": len(data.R)},
         {"Item": "# complex covers", "Value": len(complex_covers)},
         {"Item": "# parsimonious covers", "Value": len(pars_covers)},
-        {"Item": "# pair-level records", "Value": len(pair_results)},
+        {"Item": "# cover-pair records", "Value": len(pair_results)},
         {"Item": "# unique intermediate expressions", "Value": len(unique_intermediate_exprs)},
         {"Item": "direction conflicts", "Value": len(conflicts)},
         {"Item": "conflicting positive rows", "Value": minterm_list_str(conflicts, conditions)},
@@ -673,6 +713,9 @@ def make_report(data: TruthTableData,
         tt_rows.append(base)
     truth_df = pd.DataFrame(tt_rows)
 
+    complex_pi_chart_df = pi_chart_dataframe(data, data.P, set(), "complex")
+    parsimonious_pi_chart_df = pi_chart_dataframe(data, data.P, data.R, "parsimonious")
+
     complex_df = pd.DataFrame([
         {"complex_id": i, "expression": cover_to_expr(cov, conditions), "terms_patterns": "; ".join(term_to_pattern(t) for t in cov),
          "coverage_size": len(gamma_cover(cov, U)), "covers_P": data.P <= gamma_cover(cov, U)}
@@ -680,7 +723,7 @@ def make_report(data: TruthTableData,
     ])
     pars_df = pd.DataFrame([
         {"parsimonious_id": i, "expression": cover_to_expr(cov, conditions), "terms_patterns": "; ".join(term_to_pattern(t) for t in cov),
-         "boundary_size_BS": len(gamma_cover(cov, U)),
+         "boundary_size_Bj": len(gamma_cover(cov, U)),
          "same_observed_positive_rows": (gamma_cover(cov, U) & data.P) == data.P,
          "covers_P": data.P <= gamma_cover(cov, U)}
         for i, cov in enumerate(pars_covers, start=1)
@@ -696,16 +739,15 @@ def make_report(data: TruthTableData,
             "complex_expr": r.complex_expr,
             "parsimonious_expr": r.parsimonious_expr,
             "intermediate_expr": r.intermediate_expr,
-            "|BS|": len(r.BS),
-            "|UT|": len(r.UT),
-            "|used_remainders|": len(r.used_remainders),
-            "|UMS|": len(r.UMS),
-            "|UMR|": len(r.UMR),
-            "|GA|": len(r.GA),
-            "|GB|": len(r.GB),
-            "used_remainders": minterm_list_str(r.used_remainders, conditions),
-            "GA": minterm_list_str(r.GA, conditions),
-            "GB": minterm_list_str(r.GB, conditions),
+            "cover_pair": f"(C{r.complex_id}, S{r.parsimonious_id})",
+            "|B_j|": len(r.BS),
+            "|P∪E_ij|": len(r.UT),
+            "|E_ij|": len(r.used_remainders),
+            "|G^A_ij|": len(r.GA),
+            "|G^B_ij|": len(r.GB),
+            "admitted_remainders_Eij": minterm_list_str(r.used_remainders, conditions),
+            "G^A_ij": minterm_list_str(r.GA, conditions),
+            "G^B_ij": minterm_list_str(r.GB, conditions),
         })
     inter_df = pd.DataFrame(inter_rows)
 
@@ -718,9 +760,9 @@ def make_report(data: TruthTableData,
             "n_records": len(recs),
             "complex_ids": ", ".join(map(str, sorted(set(r.complex_id for r in recs)))),
             "parsimonious_ids": ", ".join(map(str, sorted(set(r.parsimonious_id for r in recs)))),
-            "UT_sizes": ", ".join(map(str, sorted(set(len(r.UT) for r in recs)))),
-            "GA_sizes": ", ".join(map(str, sorted(set(len(r.GA) for r in recs)))),
-            "GB_sizes": ", ".join(map(str, sorted(set(len(r.GB) for r in recs)))),
+            "P_union_Eij_sizes": ", ".join(map(str, sorted(set(len(r.UT) for r in recs)))),
+            "GAij_sizes": ", ".join(map(str, sorted(set(len(r.GA) for r in recs)))),
+            "GBij_sizes": ", ".join(map(str, sorted(set(len(r.GB) for r in recs)))),
         })
     unique_inter_df = pd.DataFrame(unique_rows)
 
@@ -754,7 +796,7 @@ def make_report(data: TruthTableData,
         })
     path_stability_df = pd.DataFrame(path_rows)
 
-    # Minterm stability across intermediate generation regions U_T.
+    # Minterm stability across intermediate generation regions P ∪ E_ij.
     # P rows are always included by construction; sensitivity is most important
     # for logical remainders, because those are the counterfactual configurations.
     minterm_rows = []
@@ -819,7 +861,7 @@ def make_report(data: TruthTableData,
     for ridx, r in enumerate(pair_results, start=1):
         for x in sorted(data.R, key=bitstr):
             if x in r.used_remainders:
-                status = "used"
+                status = "admitted"
             elif x in r.GA:
                 status = "GA"
             elif x in r.GB:
@@ -833,6 +875,9 @@ def make_report(data: TruthTableData,
                 "complex_id": r.complex_id,
                 "parsimonious_id": r.parsimonious_id,
                 "intermediate_id": r.intermediate_id,
+                "cover_pair": f"(C{r.complex_id}, S{r.parsimonious_id})",
+                "complex_expr": r.complex_expr,
+                "parsimonious_expr": r.parsimonious_expr,
                 "remainder_bitstr": bitstr(x),
                 "remainder_config": minterm_to_config(x, conditions),
                 "status": status,
@@ -845,7 +890,7 @@ def make_report(data: TruthTableData,
         statuses = []
         for r in pair_results:
             if x in r.used_remainders:
-                statuses.append("used")
+                statuses.append("admitted")
             elif x in r.GA:
                 statuses.append("GA")
             elif x in r.GB:
@@ -855,9 +900,9 @@ def make_report(data: TruthTableData,
             else:
                 statuses.append("not_reachable")
         n = len(statuses)
-        counts = {k: statuses.count(k) for k in ["used", "GA", "GB", "reachable_other", "not_reachable"]}
-        if counts["used"] == n:
-            stable_class = "stable_used"
+        counts = {k: statuses.count(k) for k in ["admitted", "GA", "GB", "reachable_other", "not_reachable"]}
+        if counts["admitted"] == n:
+            stable_class = "stable_admitted"
         elif counts["GA"] == n:
             stable_class = "stable_GA"
         elif counts["GB"] == n:
@@ -882,7 +927,7 @@ def make_report(data: TruthTableData,
     ])
 
     notes_df = pd.DataFrame([
-        {"Note": "Covers", "Text": "The tool enumerates tied prime-implicant-chart covers under the same Boolean minimization problem as fsQCA. Tied covers cover the same positive rows, but their full Boolean span Gamma(S) may differ."},
+        {"Note": "Covers", "Text": "The tool enumerates tied complex-cover and parsimonious-cover alternatives under the same Boolean minimization problems as fsQCA. Cover-pair records (C_i,S_j) may induce different admitted-remainder sets E_ij."},
         {"Note": "GA", "Text": "GA = UMS \\ UT: reachable remainders inside the selected parsimonious boundary but not used by standard term-level anchoring."},
         {"Note": "GB", "Text": "GB = UMR \\ UMS: reachable remainders outside the selected parsimonious boundary. It is a secondary boundary-sensitivity check."},
         {"Note": "Directions", "Text": "A direction entry of ◦ means that movement along that condition is not used to justify directional reachability."},
@@ -892,6 +937,8 @@ def make_report(data: TruthTableData,
     with pd.ExcelWriter(output_path, engine="openpyxl") as writer:
         summary_df.to_excel(writer, sheet_name="Summary", index=False)
         truth_df.to_excel(writer, sheet_name="Truth_Table", index=False)
+        complex_pi_chart_df.to_excel(writer, sheet_name="Complex_PI_Chart", index=False)
+        parsimonious_pi_chart_df.to_excel(writer, sheet_name="Parsimonious_PI_Chart", index=False)
         complex_df.to_excel(writer, sheet_name="Complex_Covers", index=False)
         pars_df.to_excel(writer, sheet_name="Parsimonious_Covers", index=False)
         inter_df.to_excel(writer, sheet_name="Intermediate_All", index=False)

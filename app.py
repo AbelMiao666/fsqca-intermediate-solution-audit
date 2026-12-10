@@ -58,7 +58,7 @@ I18N: Dict[str, Dict[str, str]] = {
     "zh": {
         "language_label": "语言 / Language",
         "app_title": "fsQCA 中间解逻辑余项透明审查工具",
-        "app_intro": "本工具是 fsQCA 标准软件的**后处理透明化审查工具**。它不替代 fsQCA 软件，不进行校准、真值表构造或解的规范性选择；它从标准真值表出发，展示中间解背后 tied prime implicants、备选 PI-cover、方向预期与逻辑余项使用/排除过程。",
+        "app_intro": "本工具是 fsQCA 标准软件的**后处理透明化审查工具**。它不替代 fsQCA 软件，不进行校准、真值表构造或解的规范性选择；它从标准真值表出发，展示中间解背后 tied prime implicants、parsimonious-cover alternatives、方向预期与逻辑余项采纳/排除过程。",
         "sidebar_input": "输入",
         "upload_csv": "上传 fsQCA 标准真值表 CSV",
         "sidebar_params": "真值表参数",
@@ -89,14 +89,14 @@ I18N: Dict[str, Dict[str, str]] = {
         "step1_why": "本步骤确认审查对象来自标准 fsQCA 真值表：正向行 P、负向行 N 与逻辑余项 R。该工具不从原始模糊集数据重新构造真值表。",
         "step2_title": "Step 2｜审查一：方向预期冲突",
         "step2_why": "方向预期决定哪些反事实移动可被视为 easy counterfactual。若正向行可在方向预期下到达已观察负向行，则应谨慎解释该方向设定。",
-        "step3_title": "Step 3：PI 图与备选 PI-cover 来源",
-        "step3_why": "当 prime implicant chart 出现 tied prime implicants 时，可能存在多组备选 PI-cover。它们都覆盖目标正向行，但不必在完整布尔空间中逻辑等价。",
-        "step4_title": "Step 4：简约边界 B_S 的可视化说明",
-        "step4_why": "每个备选 PI-cover S 对应一个简约边界 B_S=Γ(S)。不同 B_S 可能打开不同逻辑余项区域，并影响中间解生成。",
+        "step3_title": "Step 3：Complex / parsimonious PI chart 来源",
+        "step3_why": "本步骤分别展示 complex minimization 和 parsimonious minimization 的 PI chart。Complex cover alternatives 来自 ON=P, DC=∅；parsimonious-cover alternatives 来自 ON=P, DC=R。二者共同形成 cover-pair records (C_i,S_j)。",
+        "step4_title": "Step 4：parsimonious boundary \\(B_j\\) 的可视化说明",
+        "step4_why": "每个parsimonious-cover alternatives S 对应一个简约边界 B_j=Γ(S)。不同 B_j 可能打开不同逻辑余项区域，并影响中间解生成。",
         "step5_title": "Step 5｜审查二：中间解表达式稳定性",
-        "step5_why": "本步骤展示标准项对项锚定如何使用逻辑余项，并比较不同备选 PI-cover 对中间解表达式与路径稳定性的影响。",
-        "step6_title": "Step 6｜审查三：逻辑余项使用与排除状态",
-        "step6_why": "GA 表示方向可达且位于当前简约边界内、但未被标准项对项锚定使用的逻辑余项；GB 表示方向可达但位于当前简约边界之外的逻辑余项。",
+        "step5_why": "本步骤展示标准项对项锚定如何使用逻辑余项，并比较不同parsimonious-cover alternatives 对中间解表达式与路径稳定性的影响。",
+        "step6_title": "Step 6｜审查三：逻辑余项采纳与排除状态",
+        "step6_why": "G^A_ij 表示方向可达且位于 B_j 内、但未被 cover pair (C_i,S_j) 采纳的逻辑余项；G^B_ij 表示方向可达但位于 B_j 之外的逻辑余项。",
         "step7_title": "Step 7：审查汇总与报告导出",
         "step7_why": "本步骤自动生成审查摘要，并导出包含全部表格的 Excel 报告。",
         "conditions": "条件变量",
@@ -108,7 +108,7 @@ I18N: Dict[str, Dict[str, str]] = {
         "remainders": "逻辑余项 |R|",
         "direction_conflicts": "方向冲突",
         "complex_covers": "复杂 cover",
-        "tied_pi_covers": "备选 PI-cover",
+        "tied_pi_covers": "parsimonious-cover alternatives",
         "unique_intermediate": "不同中间解表达式",
         "pnr_distribution": "P / N / R 分布",
         "truth_table_classification": "真值表分类",
@@ -118,12 +118,24 @@ I18N: Dict[str, Dict[str, str]] = {
         "conflict_path": "方向冲突路径",
         "conflict_pair": "冲突配置对",
         "pi_chart": "Prime implicant chart 热力图",
+        "complex_pi_chart_tab": "Complex minimization",
+        "parsimonious_pi_chart_tab": "Parsimonious minimization",
+        "complex_pi_chart": "Complex-minimization PI chart (ON=P, DC=∅)",
+        "parsimonious_pi_chart": "Parsimonious-minimization PI chart (ON=P, DC=R)",
         "pi_chart_caption": "行是 prime implicants，列是目标正向行；深色格表示该 prime implicant 覆盖该正向行。",
-        "tied_cover_table": "备选 PI-cover 表",
-        "selected_cover": "选择一个备选 PI-cover 查看覆盖列",
-        "selected_cover_terms": "当前 cover 中的 prime implicants",
-        "boundary_size_chart": "B_S 大小比较",
-        "boundary_overlap_chart": "B_S 重叠度热力图（Jaccard）",
+        "complex_pi_chart_caption": "Complex PI chart 使用 ON=P、DC=∅。因此 C_i 来自不使用 logical remainders as don’t-cares 的 complex minimization。",
+        "parsimonious_pi_chart_caption": "Parsimonious PI chart 使用 ON=P、DC=R。S_j 来自允许 logical remainders as don’t-cares 的 parsimonious minimization。",
+        "complex_cover_table": "Complex-cover alternatives 表",
+        "parsimonious_cover_table": "Parsimonious-cover alternatives 表",
+        "selected_complex_cover": "选择一个 complex-cover alternative 查看覆盖列",
+        "selected_parsimonious_cover": "选择一个 parsimonious-cover alternative 查看覆盖列",
+        "selected_complex_cover_terms": "当前 complex cover 中的 prime implicants",
+        "selected_parsimonious_cover_terms": "当前 parsimonious cover 中的 prime implicants",
+        "tied_cover_table": "parsimonious-cover alternatives 表",
+        "selected_cover": "选择一个parsimonious-cover alternatives 查看覆盖列",
+        "selected_cover_terms": "当前 parsimonious cover 中的 prime implicants",
+        "boundary_size_chart": "B_j 大小比较",
+        "boundary_overlap_chart": "B_j 重叠度热力图（Jaccard）",
         "boundary_table": "边界表",
         "path_stability": "中间解表达式稳定性",
         "unique_intermediate_records": "不同中间解表达式",
@@ -137,7 +149,7 @@ I18N: Dict[str, Dict[str, str]] = {
         "term_pair": "项对项",
         "no_eligible_pair": "该记录下没有满足 Γ(c)⊆Γ(s) 的 complex–parsimonious term pair。",
         "remainder_flow": "逻辑余项审查漏斗",
-        "ga_gb_chart": "各记录下 GA / GB 数量",
+        "ga_gb_chart": "各 cover-pair record 下 G^A_ij / G^B_ij 数量",
         "status_heatmap": "逻辑余项状态热力图",
         "status_table": "余项状态表",
         "stability_summary": "余项稳定性汇总",
@@ -154,13 +166,13 @@ I18N: Dict[str, Dict[str, str]] = {
         "sensitive_minterms": "敏感最小项",
         "minterm_stability_chart": "最小项稳定性分布",
         "minterm_stability_table": "最小项稳定性表",
-        "stable_minterms_note": "P 行在 U^T 中稳定出现是定义保证的；更需要关注的是逻辑余项 R 是否稳定进入或敏感进入 U^T。",
+        "stable_minterms_note": "P 行在 P∪E_ij 中稳定出现是定义保证的；更需要关注的是逻辑余项 R 是否稳定进入或敏感进入 E_ij。",
         "report_note": "报告说明",
     },
     "en": {
         "language_label": "Language / 语言",
         "app_title": "fsQCA Intermediate-Solution Logical Remainder Audit Tool",
-        "app_intro": "This tool is a **post-processing transparency tool** for standard fsQCA software. It does not replace fsQCA software, perform calibration, construct truth tables from raw data, or select the substantively preferred solution. Starting from a standard truth table, it visualizes tied prime implicants, tied PI-cover alternatives, directional expectations, and the use/exclusion of logical remainders in intermediate-solution generation.",
+        "app_intro": "This tool is a **post-processing transparency tool** for standard fsQCA software. It does not replace fsQCA software, perform calibration, construct truth tables from raw data, or select the substantively preferred solution. Starting from a standard truth table, it visualizes tied prime implicants, complex-cover and parsimonious-cover alternatives, cover-pair records \\((C_i,S_j)\\), directional expectations, and the admission/exclusion of logical remainders in intermediate-solution generation.",
         "sidebar_input": "Input",
         "upload_csv": "Upload standard fsQCA truth-table CSV",
         "sidebar_params": "Truth-table parameters",
@@ -191,14 +203,14 @@ I18N: Dict[str, Dict[str, str]] = {
         "step1_why": "This step verifies that the audit starts from a standard fsQCA truth table: positive rows P, negative rows N, and logical remainders R. The tool does not reconstruct the truth table from raw fuzzy-set scores.",
         "step2_title": "Step 2 | Audit 1: Directional-expectation conflict",
         "step2_why": "Directional expectations determine which counterfactual movements may be treated as easy counterfactuals. If a positive row can directionally reach an observed negative row, the direction setting requires caution.",
-        "step3_title": "Step 3: PI chart and the source of tied PI-cover alternatives",
-        "step3_why": "When a prime implicant chart contains tied prime implicants, multiple tied PI-cover alternatives may exist. They cover the target positive rows but need not be logically equivalent over the full Boolean space.",
-        "step4_title": "Step 4: Visual explanation of parsimonious boundaries B_S",
-        "step4_why": "Each tied PI-cover S defines a parsimonious boundary B_S=Γ(S). Different B_S regions may open different logical-remainder regions and affect intermediate-solution generation.",
+        "step3_title": "Step 3: Complex and parsimonious PI-chart sources",
+        "step3_why": "This step shows the PI charts for both minimization problems. Complex-cover alternatives C_i come from ON=P, DC=∅; parsimonious-cover alternatives S_j come from ON=P, DC=R. Together, they define cover-pair records (C_i,S_j).",
+        "step4_title": "Step 4: Visual explanation of parsimonious boundaries B_j",
+        "step4_why": "Each cover-pair S defines a parsimonious boundary B_j=Γ(S). Different B_j regions may open different logical-remainder regions and affect intermediate-solution generation.",
         "step5_title": "Step 5 | Audit 2: Intermediate-expression stability",
-        "step5_why": "This step shows how standard term-to-term anchoring uses logical remainders and compares how tied PI-cover alternatives affect intermediate expressions and path stability.",
+        "step5_why": "This step shows how standard term-to-term anchoring uses logical remainders and compares how cover-pair alternatives affect intermediate expressions and path stability.",
         "step6_title": "Step 6 | Audit 3: Logical-remainder use and exclusion status",
-        "step6_why": "GA contains directionally reachable remainders inside the current parsimonious boundary that are not used by standard term-to-term anchoring. GB contains directionally reachable remainders outside the current parsimonious boundary.",
+        "step6_why": "G^A_ij contains directionally reachable remainders inside the current parsimonious boundary that are not used by standard term-to-term anchoring. G^B_ij contains directionally reachable remainders outside the current parsimonious boundary.",
         "step7_title": "Step 7: Audit summary and report export",
         "step7_why": "This step generates a readable audit summary and exports the full Excel report.",
         "conditions": "Condition variables",
@@ -210,7 +222,7 @@ I18N: Dict[str, Dict[str, str]] = {
         "remainders": "Logical remainders |R|",
         "direction_conflicts": "Direction conflicts",
         "complex_covers": "Complex covers",
-        "tied_pi_covers": "Tied PI-cover alternatives",
+        "tied_pi_covers": "Cover-pair alternatives",
         "unique_intermediate": "Unique intermediate expressions",
         "pnr_distribution": "P / N / R distribution",
         "truth_table_classification": "Truth-table classification",
@@ -220,12 +232,24 @@ I18N: Dict[str, Dict[str, str]] = {
         "conflict_path": "Direction-conflict path",
         "conflict_pair": "Conflict pair",
         "pi_chart": "Prime implicant chart heatmap",
+        "complex_pi_chart_tab": "Complex minimization",
+        "parsimonious_pi_chart_tab": "Parsimonious minimization",
+        "complex_pi_chart": "Complex-minimization PI chart (ON=P, DC=∅)",
+        "parsimonious_pi_chart": "Parsimonious-minimization PI chart (ON=P, DC=R)",
         "pi_chart_caption": "Rows are prime implicants and columns are target positive rows. A dark cell indicates coverage.",
-        "tied_cover_table": "Tied PI-cover table",
-        "selected_cover": "Select a tied PI-cover to inspect covered columns",
+        "complex_pi_chart_caption": "The complex PI chart uses ON=P and DC=∅. Thus C_i alternatives come from complex minimization without logical remainders as don’t-cares.",
+        "parsimonious_pi_chart_caption": "The parsimonious PI chart uses ON=P and DC=R. Thus S_j alternatives come from parsimonious minimization with logical remainders as don’t-cares.",
+        "complex_cover_table": "Complex-cover alternatives table",
+        "parsimonious_cover_table": "Parsimonious-cover alternatives table",
+        "selected_complex_cover": "Select a complex-cover alternative to inspect covered columns",
+        "selected_parsimonious_cover": "Select a parsimonious-cover alternative to inspect covered columns",
+        "selected_complex_cover_terms": "Prime implicants in the selected complex cover",
+        "selected_parsimonious_cover_terms": "Prime implicants in the selected parsimonious cover",
+        "tied_cover_table": "Cover-pair table",
+        "selected_cover": "Select a cover-pair to inspect covered columns",
         "selected_cover_terms": "Prime implicants in the selected cover",
-        "boundary_size_chart": "B_S size comparison",
-        "boundary_overlap_chart": "B_S overlap heatmap (Jaccard)",
+        "boundary_size_chart": "B_j size comparison",
+        "boundary_overlap_chart": "B_j overlap heatmap (Jaccard)",
         "boundary_table": "Boundary table",
         "path_stability": "Intermediate-expression stability",
         "unique_intermediate_records": "Unique intermediate expressions",
@@ -239,7 +263,7 @@ I18N: Dict[str, Dict[str, str]] = {
         "term_pair": "Term pair",
         "no_eligible_pair": "No complex–parsimonious term pair satisfies Γ(c)⊆Γ(s) for this record.",
         "remainder_flow": "Logical-remainder audit funnel",
-        "ga_gb_chart": "GA / GB size by record",
+        "ga_gb_chart": "G^A_ij / G^B_ij size by record",
         "status_heatmap": "Logical remainder status heatmap",
         "status_table": "Remainder status table",
         "stability_summary": "Remainder stability summary",
@@ -256,12 +280,23 @@ I18N: Dict[str, Dict[str, str]] = {
         "sensitive_minterms": "Sensitive minterms",
         "minterm_stability_chart": "Minterm-stability distribution",
         "minterm_stability_table": "Minterm-stability table",
-        "stable_minterms_note": "P rows are stable in U^T by construction; the more important audit focus is whether logical remainders R enter U^T stably or sensitively.",
+        "stable_minterms_note": "P rows are stable in P∪E_ij by construction; the more important audit focus is whether logical remainders R enter E_ij stably or sensitively.",
         "report_note": "Report note",
     },
 }
 
 STEP_KEYS = ["step1", "step2", "step3", "step4", "step5", "step6", "step7"]
+
+# Publication-oriented, explicit colors for exported figures.
+# Do not rely on Plotly defaults because some export pipelines can render
+# unspecified bars as black or make categories indistinguishable.
+FIGURE_COLOR = {
+    "primary_blue": "#1f77b4",
+    "stable_core_path": "#1f77b4",
+    "cover_sensitive_path": "#ff7f0e",
+    "expression_frequency": "#2ca02c",
+}
+
 
 # ---------------------------------------------------------------------------
 # Language, session state, and UI helpers
@@ -369,10 +404,22 @@ def _figure_for_export(fig: go.Figure) -> go.Figure:
     else:
         margin = {}
     margin = {k: v for k, v in margin.items() if v is not None}
-    margin["t"] = min(int(margin.get("t", 40) or 40), 30)
-    margin.setdefault("l", 60)
-    margin.setdefault("r", 40)
-    margin.setdefault("b", 60)
+
+    # Keep enough top space for horizontal legends.  The previous version
+    # reduced the top margin to 30 px for exports, which made enlarged
+    # legend text overlap with the plotting area or get clipped.
+    legend_y = None
+    try:
+        legend_y = export_fig.layout.legend.y
+    except Exception:
+        legend_y = None
+    if legend_y is not None and legend_y >= 1:
+        margin["t"] = max(int(margin.get("t", 90) or 90), 110)
+    else:
+        margin["t"] = max(int(margin.get("t", 60) or 60), 60)
+    margin.setdefault("l", 90)
+    margin.setdefault("r", 60)
+    margin.setdefault("b", 80)
     export_fig.update_layout(margin=margin)
     return export_fig
 
@@ -561,34 +608,34 @@ def diagnose_intermediate(lang: str, pars_covers, pair_results) -> Dict[str, str
         status = "Warning"
     if lang == "zh":
         if status == "Pass":
-            finding = f"仅识别到 {K} 个备选 PI-cover，因此未检测到由 tied PI-cover 选择引起的中间解敏感性。"
+            finding = f"仅识别到 {K} 个parsimonious-cover alternatives，因此未检测到由 cover-pair 选择引起的中间解敏感性。"
             suggestion = "可按常规方式报告中间解，同时说明本工具未发现 PI-cover 选择敏感性。"
         elif status == "Caution":
-            finding = f"识别到 {K} 个备选 PI-cover，但它们诱导出的中间解表达式只有 {L} 种；路径层面识别到 {n_stable_paths} 条稳定路径和 {n_sensitive_paths} 条敏感路径。"
-            suggestion = "建议报告存在 tied prime implicants，并说明不同备选 PI-cover 未改变最终中间解表达式；若存在敏感路径，也应在解释中说明其依赖具体 PI-cover。"
+            finding = f"识别到 {K} 个parsimonious-cover alternatives，但它们诱导出的中间解表达式只有 {L} 种；路径层面识别到 {n_stable_paths} 条稳定路径和 {n_sensitive_paths} 条敏感路径。"
+            suggestion = "建议报告存在 tied prime implicants，并说明不同parsimonious-cover alternatives 未改变最终中间解表达式；若存在敏感路径，也应在解释中说明其依赖具体 PI-cover。"
         else:
-            finding = f"识别到 {K} 个备选 PI-cover，并诱导出 {L} 种不同中间解表达式；路径层面识别到 {n_stable_paths} 条稳定路径和 {n_sensitive_paths} 条敏感路径。"
+            finding = f"识别到 {K} 个parsimonious-cover alternatives，并诱导出 {L} 种不同中间解表达式；路径层面识别到 {n_stable_paths} 条稳定路径和 {n_sensitive_paths} 条敏感路径。"
             suggestion = "建议报告所采用的 PI-cover 及其选择依据；同时汇报稳定路径与 cover-sensitive 路径。稳定路径可作为较稳健的核心组成部分，敏感路径应谨慎解释。"
         return {
             "dimension": "中间解表达式与路径稳定性",
             "status": status,
-            "question": "由 tied prime implicants 形成的备选 PI-cover 是否诱导出不同中间解表达式？哪些路径稳定出现，哪些路径依赖具体 cover？",
+            "question": "由 tied prime implicants 形成的parsimonious-cover alternatives 是否诱导出不同中间解表达式？哪些路径稳定出现，哪些路径依赖具体 cover？",
             "finding": finding,
             "suggestion": suggestion,
         }
     if status == "Pass":
-        finding = f"Only {K} tied PI-cover alternative was identified; no intermediate-expression sensitivity induced by tied PI-cover selection was detected."
+        finding = f"Only {K} cover-pair alternative was identified; no intermediate-expression sensitivity induced by cover-pair selection was detected."
         suggestion = "Report the intermediate solution as usual and note that no PI-cover selection sensitivity was detected by the tool."
     elif status == "Caution":
-        finding = f"{K} tied PI-cover alternatives were identified, but they induce only {L} unique intermediate expression; at the path level, {n_stable_paths} stable path(s) and {n_sensitive_paths} cover-sensitive path(s) were identified."
-        suggestion = "Report the presence of tied prime implicants and state that tied PI-cover alternatives do not change the final intermediate expression. If cover-sensitive paths exist, clarify that they depend on the selected PI-cover."
+        finding = f"{K} cover-pair alternatives were identified, but they induce only {L} unique intermediate expression; at the path level, {n_stable_paths} stable path(s) and {n_sensitive_paths} cover-sensitive path(s) were identified."
+        suggestion = "Report the presence of tied prime implicants and state that cover-pair alternatives do not change the final intermediate expression. If cover-sensitive paths exist, clarify that they depend on the selected PI-cover."
     else:
-        finding = f"{K} tied PI-cover alternatives were identified, inducing {L} unique intermediate expressions; at the path level, {n_stable_paths} stable path(s) and {n_sensitive_paths} cover-sensitive path(s) were identified."
+        finding = f"{K} cover-pair alternatives were identified, inducing {L} unique intermediate expressions; at the path level, {n_stable_paths} stable path(s) and {n_sensitive_paths} cover-sensitive path(s) were identified."
         suggestion = "Report the selected PI-cover and its rationale, and report stable paths separately from cover-sensitive paths. Stable paths may be interpreted as more robust components; cover-sensitive paths require caution."
     return {
         "dimension": "Intermediate-expression and path stability",
         "status": status,
-        "question": "Do tied PI-cover alternatives induce different intermediate expressions? Which paths are stable and which depend on the selected cover?",
+        "question": "Do cover-pair alternatives induce different intermediate expressions? Which paths are stable and which depend on the selected cover?",
         "finding": finding,
         "suggestion": suggestion,
     }
@@ -602,24 +649,24 @@ def diagnose_remainder_status(lang: str, frames: Dict[str, pd.DataFrame]) -> Dic
             return {
                 "dimension": "逻辑余项状态与最小项稳定性",
                 "status": status,
-                "question": "逻辑余项状态与 U^T 最小项成员关系是否在不同备选 PI-cover 下保持稳定？",
+                "question": "逻辑余项状态与 P∪E_ij 最小项成员关系是否在不同parsimonious-cover alternatives 下保持稳定？",
                 "finding": "未能读取逻辑余项稳定性表。",
                 "suggestion": "请检查报告生成过程，并优先查看 Remainder_Status、Stability_Summary 与 Minterm_Stability 工作表。",
             }
         return {
             "dimension": "Logical-remainder status and minterm stability",
             "status": status,
-            "question": "Are logical-remainder statuses and U^T minterm membership stable across tied PI-cover alternatives?",
+            "question": "Are logical-remainder statuses and P∪E_ij minterm membership stable across cover-pair alternatives?",
             "finding": "The logical-remainder stability table could not be read.",
             "suggestion": "Check report generation and inspect the Remainder_Status, Stability_Summary, and Minterm_Stability sheets.",
         }
     variable_df = stability_df[stability_df.get("stable_class", "") == "variable"]
     n_variable = int(len(variable_df))
-    used_toggle = pd.DataFrame()
-    if not variable_df.empty and "n_used" in variable_df.columns:
+    admitted_toggle = pd.DataFrame()
+    if not variable_df.empty and "n_admitted" in variable_df.columns:
         non_used_cols = [c for c in ["n_GA", "n_GB", "n_reachable_other", "n_not_reachable"] if c in variable_df.columns]
-        used_toggle = variable_df[(variable_df["n_used"] > 0) & (variable_df[non_used_cols].sum(axis=1) > 0)] if non_used_cols else pd.DataFrame()
-    n_used_toggle = int(len(used_toggle))
+        admitted_toggle = variable_df[(variable_df["n_admitted"] > 0) & (variable_df[non_used_cols].sum(axis=1) > 0)] if non_used_cols else pd.DataFrame()
+    n_admitted_toggle = int(len(admitted_toggle))
 
     sensitive_minterms = pd.DataFrame()
     sensitive_remainder_minterms = pd.DataFrame()
@@ -635,41 +682,41 @@ def diagnose_remainder_status(lang: str, frames: Dict[str, pd.DataFrame]) -> Dic
 
     if n_variable == 0 and n_sensitive_minterms == 0:
         status = "Pass"
-    elif n_used_toggle > 0 or n_sensitive_remainders > 0:
+    elif n_admitted_toggle > 0 or n_sensitive_remainders > 0:
         status = "Warning"
     else:
         status = "Caution"
 
     if lang == "zh":
         if status == "Pass":
-            finding = "所有逻辑余项状态保持一致，且 U^T 的最小项成员关系未随备选 PI-cover 改变。"
+            finding = "所有逻辑余项状态保持一致，且 P∪E_ij 的最小项成员关系未随parsimonious-cover alternatives 改变。"
             suggestion = "可说明逻辑余项使用/排除状态与中间解最小项成员关系均未受到 PI-cover 选择影响。"
         elif status == "Caution":
-            finding = f"有 {n_variable} 个逻辑余项状态发生变化；另有 {n_sensitive_minterms} 个最小项的 U^T 成员关系发生变化，但未检测到逻辑余项 used 与非 used 状态之间的转换。"
-            suggestion = "建议报告这些状态变化和敏感最小项，尤其说明 GA、GB 或未进入审查区域之间的差异。"
+            finding = f"有 {n_variable} 个逻辑余项状态发生变化；另有 {n_sensitive_minterms} 个最小项的 P∪E_ij 成员关系发生变化，但未检测到逻辑余项 used 与非 used 状态之间的转换。"
+            suggestion = "建议报告这些状态变化和敏感最小项，尤其说明 G^A_ij、G^B_ij 或未进入审查区域之间的差异。"
         else:
-            finding = f"有 {n_variable} 个逻辑余项状态发生变化，其中 {n_used_toggle} 个余项在 used 与非 used 状态之间转换；同时识别到 {n_sensitive_remainders} 个敏感逻辑余项最小项，另有 {n_stable_remainders_in_ut} 个逻辑余项稳定进入 U^T。"
+            finding = f"有 {n_variable} 个逻辑余项状态发生变化，其中 {n_admitted_toggle} 个余项在 used 与非 used 状态之间转换；同时识别到 {n_sensitive_remainders} 个敏感逻辑余项最小项，另有 {n_stable_remainders_in_ut} 个逻辑余项稳定进入 P∪E_ij。"
             suggestion = "建议重点报告 used/非 used 状态转换和敏感最小项，说明最终中间解公式隐藏了与 PI-cover 选择相关的逻辑余项使用差异。"
         return {
             "dimension": "逻辑余项状态与最小项稳定性",
             "status": status,
-            "question": "逻辑余项在不同备选 PI-cover 下的 used / GA / GB / unused 状态是否稳定？U^T 中哪些最小项稳定，哪些最小项敏感？",
+            "question": "逻辑余项在不同parsimonious-cover alternatives 下的 admitted / G^A_ij / G^B_ij / unused 状态是否稳定？P∪E_ij 中哪些最小项稳定，哪些最小项敏感？",
             "finding": finding,
             "suggestion": suggestion,
         }
     if status == "Pass":
-        finding = "Logical-remainder status is stable, and U^T minterm membership does not change across tied PI-cover alternatives."
-        suggestion = "State that logical-remainder use/exclusion and intermediate-region minterm membership are not affected by tied PI-cover selection."
+        finding = "Logical-remainder status is stable, and P∪E_ij minterm membership does not change across cover-pair alternatives."
+        suggestion = "State that logical-remainder admission/exclusion and intermediate-region minterm membership are not affected by cover-pair selection."
     elif status == "Caution":
-        finding = f"{n_variable} logical remainder(s) change status; {n_sensitive_minterms} minterm(s) change U^T membership, but no used vs. non-used remainder transition was detected."
-        suggestion = "Report these status changes and sensitive minterms, especially differences among GA, GB, and outside-audit states."
+        finding = f"{n_variable} logical remainder(s) change status; {n_sensitive_minterms} minterm(s) change P∪E_ij membership, but no admitted vs. non-admitted remainder transition was detected."
+        suggestion = "Report these status changes and sensitive minterms, especially differences among G^A_ij, G^B_ij, and outside-audit states."
     else:
-        finding = f"{n_variable} logical remainder(s) change status; {n_used_toggle} switch between used and non-used states. In addition, {n_sensitive_remainders} logical-remainder minterm(s) have sensitive U^T membership, while {n_stable_remainders_in_ut} logical-remainder minterm(s) stably enter U^T."
-        suggestion = "Report used/non-used status transitions and sensitive minterms explicitly, because the final intermediate expression hides PI-cover-dependent logical-remainder use."
+        finding = f"{n_variable} logical remainder(s) change status; {n_admitted_toggle} switch between used and non-used states. In addition, {n_sensitive_remainders} logical-remainder minterm(s) have sensitive P∪E_ij membership, while {n_stable_remainders_in_ut} logical-remainder minterm(s) stably enter E_ij."
+        suggestion = "Report admitted/non-admitted status transitions and sensitive minterms explicitly, because the final intermediate expression hides PI-cover-dependent logical-remainder use."
     return {
         "dimension": "Logical-remainder status and minterm stability",
         "status": status,
-        "question": "Are logical-remainder statuses stable across tied PI-cover alternatives? Which minterms are stable in U^T and which are sensitive?",
+        "question": "Are logical-remainder statuses stable across cover-pair alternatives? Which minterms are stable in P∪E_ij and which are sensitive?",
         "finding": finding,
         "suggestion": suggestion,
     }
@@ -789,8 +836,17 @@ def pnr_chart(lang: str, data) -> go.Figure:
     return fig
 
 
-def pi_chart_figure(lang: str, data, pars_covers: Sequence[Cover]) -> go.Figure:
-    pis = sorted(prime_implicants(data.P, data.R, data.universe), key=core.term_key)
+def pi_chart_figure(lang: str, data, dc_set, title: str) -> go.Figure:
+    """Prime-implicant chart for a specified minimization problem.
+
+    ``dc_set`` determines the PI-chart source:
+    - complex minimization: ON=P, DC=empty set;
+    - parsimonious minimization: ON=P, DC=R.
+
+    Both charts cover the same target positive rows P, but the available
+    prime implicants may differ because the allowed don't-care rows differ.
+    """
+    pis = sorted(prime_implicants(data.P, set(dc_set), data.universe), key=core.term_key)
     positive_rows = sorted(data.P, key=bitstr)
     z = []
     text = []
@@ -806,24 +862,40 @@ def pi_chart_figure(lang: str, data, pars_covers: Sequence[Cover]) -> go.Figure:
         text.append(txt)
     x_labels = [minterm_to_config(p, data.condition_cols) for p in positive_rows]
     y_labels = [term_to_expr(pi, data.condition_cols) for pi in pis]
+
     fig = go.Figure(data=go.Heatmap(
         z=z,
         x=x_labels,
         y=y_labels,
-        colorscale=[[0, "#f1f3f5"], [1, "#0b5fff"]],
+        colorscale=[[0, "#f2f4f8"], [1, FIGURE_COLOR["primary_blue"]]],
         showscale=False,
         text=text,
         hovertemplate="PI=%{y}<br>positive row=%{x}<br>%{text}<extra></extra>",
+        xgap=1,
+        ygap=1,
     ))
-    fig.update_layout(title=_t(lang, "pi_chart"), height=max(360, min(900, 30 * max(1, len(pis)) + 140)), xaxis_title="P", yaxis_title="prime implicant")
-    fig.update_xaxes(tickmode="array", tickvals=x_labels, ticktext=x_labels)
-    return apply_paper_style(fig, base_font_size=20, show_grid=False)
+    fig.update_layout(
+        title=title,
+        height=max(420, min(980, 34 * max(1, len(pis)) + 170)),
+        xaxis_title="Positive truth-table rows P",
+        yaxis_title="Prime implicant",
+        margin=dict(l=180, r=40, t=80, b=140),
+    )
+    fig.update_xaxes(
+        tickmode="array",
+        tickvals=x_labels,
+        ticktext=x_labels,
+        tickangle=0,
+        automargin=True,
+    )
+    fig.update_yaxes(automargin=True)
+    return apply_paper_style(fig, base_font_size=24, title_size=28, show_grid=False)
 
-
-def selected_cover_chart(lang: str, data, pars_covers: Sequence[Cover], selected_idx: int) -> pd.DataFrame:
-    if not pars_covers:
+def selected_cover_chart(lang: str, data, covers: Sequence[Cover], selected_idx: int) -> pd.DataFrame:
+    """Return a small PI-by-positive-row coverage table for a selected cover."""
+    if not covers:
         return pd.DataFrame()
-    cover = pars_covers[selected_idx]
+    cover = covers[selected_idx]
     positive_rows = sorted(data.P, key=bitstr)
     rows = []
     for term in cover:
@@ -833,7 +905,6 @@ def selected_cover_chart(lang: str, data, pars_covers: Sequence[Cover], selected
             row[minterm_to_config(p, data.condition_cols)] = "✓" if p in cov else ""
         rows.append(row)
     return pd.DataFrame(rows)
-
 
 def boundary_overlap_figure(lang: str, data, pars_covers: Sequence[Cover]) -> go.Figure:
     labels = [f"S{i+1}" for i in range(len(pars_covers))]
@@ -862,16 +933,49 @@ def boundary_overlap_figure(lang: str, data, pars_covers: Sequence[Cover]) -> go
 
 
 def boundary_size_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figure:
+    """Bar chart for |B_j| with explicit non-black colors and safe margins."""
     df = frames.get("Parsimonious_Covers", pd.DataFrame()).copy()
     if df.empty:
         return go.Figure()
-    fig = px.bar(df, x="parsimonious_id", y="boundary_size_BS", hover_data=["expression"], title=_t(lang, "boundary_size_chart"))
-    fig.update_layout(height=420, xaxis_title="tied PI-cover ID", yaxis_title="|B_S|")
-    _set_all_integer_ticks(fig, df["parsimonious_id"].tolist(), axis="x")
-    return apply_paper_style(fig, base_font_size=20)
+    df = df.sort_values("parsimonious_id")
+    x_vals = df["parsimonious_id"].astype(int).tolist()
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                x=x_vals,
+                y=df["boundary_size_Bj"] if "boundary_size_Bj" in df.columns else df["boundary_size_BS"],
+                marker=dict(
+                    color=FIGURE_COLOR["primary_blue"],
+                    line=dict(color="black", width=0.6),
+                ),
+                hovertext=df.get("expression", pd.Series([""] * len(df))),
+                hovertemplate="cover-pair ID=%{x}<br>|B_j|=%{y}<br>%{hovertext}<extra></extra>",
+                showlegend=False,
+            )
+        ]
+    )
+    fig.update_layout(
+        title=_t(lang, "boundary_size_chart"),
+        height=max(560, min(900, 34 * len(df) + 260)),
+        xaxis_title="parsimonious-cover record ID",
+        yaxis_title="|B_j|",
+        bargap=0.24,
+        margin=dict(l=120, r=70, t=110, b=125),
+    )
+    _set_all_integer_ticks(fig, x_vals, axis="x")
+    fig.update_xaxes(automargin=True, tickfont=dict(size=24, color="black"), title_font=dict(size=26, color="black"))
+    fig.update_yaxes(automargin=True, tickfont=dict(size=24, color="black"), title_font=dict(size=26, color="black"))
+    fig = apply_paper_style(fig, base_font_size=26, title_size=28)
+    return fig
 
 
 def path_stability_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figure:
+    """Path-stability chart with explicit category colors and no label clipping.
+
+    The earlier px.bar version depended on Plotly's default palette and could
+    export the bars as visually black or crop long path labels. This manual
+    implementation fixes colors, category order, margins, and axis ticks.
+    """
     df = frames.get("Path_Stability", pd.DataFrame()).copy()
     if df.empty:
         # Backward-compatible fallback for older reports.
@@ -880,21 +984,90 @@ def path_stability_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figu
             return go.Figure()
         df = df.rename(columns={"intermediate_expr": "path_expr"})
         df["stability_class"] = "expression_frequency"
-    df = df.sort_values(["stability_class", "n_records", "path_expr"], ascending=[True, True, True])
-    fig = px.bar(
-        df,
-        x="n_records",
-        y="path_expr",
-        color="stability_class" if "stability_class" in df.columns else None,
-        orientation="h",
-        hover_data=[c for c in ["stability_ratio", "record_ids", "parsimonious_ids"] if c in df.columns],
-        title=_t(lang, "path_stability"),
-    )
-    fig.update_layout(height=max(360, min(760, 46 * len(df) + 150)), xaxis_title="number of records", yaxis_title="path")
-    max_records = int(df["n_records"].max()) if "n_records" in df.columns and not df.empty else 0
-    _set_all_integer_ticks(fig, range(0, max_records + 1), axis="x")
-    return apply_paper_style(fig, base_font_size=20)
 
+    df["path_expr"] = df["path_expr"].astype(str)
+    if "stability_class" not in df.columns:
+        df["stability_class"] = "expression_frequency"
+
+    class_order = ["cover_sensitive_path", "stable_core_path", "expression_frequency"]
+    df["_class_order"] = df["stability_class"].apply(lambda x: class_order.index(x) if x in class_order else len(class_order))
+    df = df.sort_values(["_class_order", "n_records", "path_expr"], ascending=[True, True, True]).reset_index(drop=True)
+    y_order = df["path_expr"].tolist()
+
+    fig = go.Figure()
+    label_map = {
+        "stable_core_path": "stable core path",
+        "cover_sensitive_path": "cover-sensitive path",
+        "expression_frequency": "expression frequency",
+    }
+    for cls in class_order + [c for c in df["stability_class"].unique().tolist() if c not in class_order]:
+        sub = df[df["stability_class"] == cls]
+        if sub.empty:
+            continue
+        custom_cols = []
+        for c in ["stability_ratio", "record_ids", "parsimonious_ids"]:
+            if c in sub.columns:
+                custom_cols.append(c)
+        customdata = sub[custom_cols].astype(str).to_numpy() if custom_cols else None
+        if custom_cols:
+            extra = "".join([f"<br>{c}=%{{customdata[{i}]}}" for i, c in enumerate(custom_cols)])
+        else:
+            extra = ""
+        fig.add_trace(
+            go.Bar(
+                x=sub["n_records"],
+                y=sub["path_expr"],
+                orientation="h",
+                name=label_map.get(cls, str(cls).replace("_", " ")),
+                marker=dict(
+                    color=FIGURE_COLOR.get(cls, FIGURE_COLOR["primary_blue"]),
+                    line=dict(color="black", width=0.5),
+                ),
+                customdata=customdata,
+                hovertemplate="path=%{y}<br>number of records=%{x}" + extra + "<extra></extra>",
+            )
+        )
+
+    max_records = int(df["n_records"].max()) if "n_records" in df.columns and not df.empty else 0
+    max_label_len = max([len(x) for x in y_order], default=8)
+    left_margin = max(150, min(260, 11 * max_label_len + 65))
+    fig.update_layout(
+        title=_t(lang, "path_stability"),
+        # Larger exported figures need more vertical space so that enlarged
+        # path labels, axis ticks, and the horizontal legend never overlap.
+        height=max(620, min(1100, 82 * len(df) + 260)),
+        xaxis_title="number of cover-pair/expression records",
+        yaxis_title="path",
+        barmode="group",
+        bargap=0.34,
+        margin=dict(l=max(left_margin, 220), r=90, t=140, b=125),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.16,
+            xanchor="center",
+            x=0.5,
+            traceorder="normal",
+            itemsizing="constant",
+        ),
+    )
+    fig.update_yaxes(
+        categoryorder="array",
+        categoryarray=y_order,
+        automargin=True,
+        tickfont=dict(size=24, color="black"),
+        title_font=dict(size=26, color="black"),
+    )
+    fig.update_xaxes(
+        range=[0, max_records + 0.8],
+        automargin=True,
+        tickfont=dict(size=24, color="black"),
+        title_font=dict(size=26, color="black"),
+    )
+    _set_all_integer_ticks(fig, range(0, max_records + 1), axis="x")
+    fig = apply_paper_style(fig, base_font_size=26, title_size=28)
+    fig.update_traces(width=0.72, selector=dict(type="bar"))
+    return fig
 
 def minterm_stability_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figure:
     df = frames.get("Minterm_Stability_Summary", pd.DataFrame()).copy()
@@ -913,17 +1086,17 @@ def minterm_stability_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.F
 
 def ga_gb_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figure:
     inter_df = frames.get("Intermediate_All", pd.DataFrame()).copy()
-    if inter_df.empty or "|GA|" not in inter_df or "|GB|" not in inter_df:
+    if inter_df.empty or "|G^A_ij|" not in inter_df or "|G^B_ij|" not in inter_df:
         return go.Figure()
-    plot_df = inter_df[["record_id", "parsimonious_id", "intermediate_expr", "|GA|", "|GB|"]].melt(
-        id_vars=["record_id", "parsimonious_id", "intermediate_expr"],
-        value_vars=["|GA|", "|GB|"],
+    plot_df = inter_df[["record_id", "cover_pair", "complex_id", "parsimonious_id", "intermediate_expr", "|G^A_ij|", "|G^B_ij|"]].melt(
+        id_vars=["record_id", "cover_pair", "complex_id", "parsimonious_id", "intermediate_expr"],
+        value_vars=["|G^A_ij|", "|G^B_ij|"],
         var_name="set",
         value_name="size",
     )
     fig = px.bar(plot_df, x="record_id", y="size", color="set", barmode="group",
-                 hover_data=["parsimonious_id", "intermediate_expr"], title=_t(lang, "ga_gb_chart"))
-    fig.update_layout(height=430, xaxis_title="record ID", yaxis_title="size")
+                 hover_data=["cover_pair", "complex_id", "parsimonious_id", "intermediate_expr"], title=_t(lang, "ga_gb_chart"))
+    fig.update_layout(height=430, xaxis_title="cover-pair/expression record ID", yaxis_title="size")
     _set_all_integer_ticks(fig, sorted(plot_df["record_id"].unique()), axis="x")
     return apply_paper_style(fig, base_font_size=20)
 
@@ -931,9 +1104,9 @@ def ga_gb_figure(lang: str, frames: Dict[str, pd.DataFrame]) -> go.Figure:
 def remainder_flow_figure(lang: str, pair_result, data) -> go.Figure:
     steps = [
         ("R", len(data.R)),
-        ("R ∩ ↑d(P)", max(0, len(pair_result.UMR) - len(data.P))),
-        ("R ∩ B_S ∩ ↑d(P)", max(0, len(pair_result.UMS) - len(data.P))),
-        ("used remainders", len(pair_result.used_remainders)),
+        ("D = R ∩ ↑d(P)", max(0, len(pair_result.UMR) - len(data.P))),
+        ("B_j ∩ D", max(0, len(pair_result.UMS) - len(data.P))),
+        ("E_ij admitted remainders", len(pair_result.used_remainders)),
     ]
     fig = go.Figure(go.Funnel(y=[s[0] for s in steps], x=[s[1] for s in steps], textinfo="value+percent initial"))
     fig.update_layout(title=_t(lang, "remainder_flow"), height=430)
@@ -972,24 +1145,24 @@ def automatic_summary(lang: str, data, complex_covers, pars_covers, pair_results
         return [
             f"本真值表包含 {len(data.P)} 个正向行、{len(data.N)} 个负向行和 {len(data.R)} 个逻辑余项。",
             f"当前方向预期下发现 {len(conflicts)} 个 P→N 方向冲突。",
-            f"程序识别到 {len(complex_covers)} 个复杂 cover 和 {len(pars_covers)} 个由 tied prime implicants 形成的备选 PI-cover。",
-            f"这些备选 PI-cover 对应 {n_unique_intermediate} 种不同中间解表达式。",
-            f"不同记录下 |B_S| 范围为 {bs_range}，|U^T| 范围为 {ut_range}。",
+            f"程序识别到 {len(complex_covers)} 个复杂 cover 和 {len(pars_covers)} 个由 tied prime implicants 形成的parsimonious-cover alternatives。",
+            f"这些parsimonious-cover alternatives 对应 {n_unique_intermediate} 种不同中间解表达式。",
+            f"不同 cover-pair records 下 |B_j| 范围为 {bs_range}，|P∪E_ij| 范围为 {ut_range}。",
             f"路径层面识别到 {stable_paths} 条稳定路径和 {sensitive_paths} 条敏感路径。",
-            f"逻辑余项最小项中，有 {stable_remainder_minterms} 个稳定进入 U^T，{sensitive_minterms} 个对 PI-cover 选择敏感。",
+            f"逻辑余项最小项中，有 {stable_remainder_minterms} 个稳定进入 P∪E_ij，{sensitive_minterms} 个对 PI-cover 选择敏感。",
             f"GA 数量范围为 {ga_range}，GB 数量范围为 {gb_range}。",
-            "本工具不替代 fsQCA 标准软件；上述结果用于报告 tied PI-cover 选择、方向预期与逻辑余项使用/排除的可见后果。",
+            "本工具不替代 fsQCA 标准软件；上述结果用于报告 cover-pair selection、directional expectations 与 logical-remainder admission/exclusion 的可见后果。",
         ]
     return [
         f"The truth table contains {len(data.P)} positive rows, {len(data.N)} negative rows, and {len(data.R)} logical remainders.",
         f"Under the current directional expectations, {len(conflicts)} P→N directional conflict(s) were detected.",
-        f"The tool identified {len(complex_covers)} complex cover(s) and {len(pars_covers)} tied PI-cover alternative(s).",
-        f"These tied PI-cover alternatives lead to {n_unique_intermediate} unique intermediate expression(s).",
-        f"Across records, |B_S| ranges from {bs_range}, and |U^T| ranges from {ut_range}.",
+        f"The tool identified {len(complex_covers)} complex-cover alternative(s) and {len(pars_covers)} parsimonious-cover alternative(s), forming {len(pair_results)} cover-pair/expression record(s).",
+        f"These cover-pair records lead to {n_unique_intermediate} unique intermediate expression(s).",
+        f"Across cover-pair records, |B_j| ranges from {bs_range}, and |P∪E_ij| ranges from {ut_range}.",
         f"At the path level, {stable_paths} stable path(s) and {sensitive_paths} cover-sensitive path(s) were identified.",
-        f"Among logical-remainder minterms, {stable_remainder_minterms} stably enter U^T and {sensitive_minterms} are sensitive to PI-cover selection.",
+        f"Among logical-remainder minterms, {stable_remainder_minterms} stably enter E_ij and {sensitive_minterms} are sensitive to PI-cover selection.",
         f"GA ranges from {ga_range}, and GB ranges from {gb_range}.",
-        "The tool does not replace standard fsQCA software; these results make visible the consequences of tied PI-cover choice, directional expectations, and logical-remainder use/exclusion.",
+        "The tool does not replace standard fsQCA software; these results make visible the consequences of cover-pair choice, directional expectations, and logical-remainder admission/exclusion.",
     ]
 
 
@@ -1062,26 +1235,57 @@ def render_step_2(lang: str, data, directions, conflicts, frames: Dict[str, pd.D
         render_figure_downloads(fig, "step2_direction_conflict_path")
 
 
-def render_step_3(lang: str, data, pars_covers, frames: Dict[str, pd.DataFrame]) -> None:
+def render_step_3(lang: str, data, complex_covers, pars_covers, frames: Dict[str, pd.DataFrame]) -> None:
     show_step_header(lang, "step3_title", "step3_why")
-    fig = pi_chart_figure(lang, data, pars_covers)
-    st.plotly_chart(fig, use_container_width=True)
-    render_figure_downloads(fig, "step3_pi_chart")
-    st.caption(_t(lang, "pi_chart_caption"))
-    c1, c2 = st.columns([1.1, 1.0])
-    with c1:
-        st.markdown(f"**{_t(lang, 'tied_cover_table')}**")
-        display_dataframe(frames.get("Parsimonious_Covers", pd.DataFrame()), height=360)
-    with c2:
-        if pars_covers:
-            idx = st.selectbox(
-                _t(lang, "selected_cover"),
-                list(range(len(pars_covers))),
-                format_func=lambda i: f"S{i+1}: {cover_to_expr(pars_covers[i], data.condition_cols)}",
-            )
-            st.markdown(f"**{_t(lang, 'selected_cover_terms')}**")
-            display_dataframe(selected_cover_chart(lang, data, pars_covers, idx), height=300)
 
+    tab_complex, tab_pars = st.tabs([
+        _t(lang, "complex_pi_chart_tab"),
+        _t(lang, "parsimonious_pi_chart_tab"),
+    ])
+
+    with tab_complex:
+        fig = pi_chart_figure(lang, data, set(), _t(lang, "complex_pi_chart"))
+        st.plotly_chart(fig, use_container_width=True)
+        render_figure_downloads(fig, "step3_complex_pi_chart", width=1900, height=1250)
+        st.caption(_t(lang, "complex_pi_chart_caption"))
+        c1, c2 = st.columns([1.1, 1.0])
+        with c1:
+            st.markdown(f"**{_t(lang, 'complex_cover_table')}**")
+            display_dataframe(frames.get("Complex_Covers", pd.DataFrame()), height=360)
+        with c2:
+            if complex_covers:
+                idx = st.selectbox(
+                    _t(lang, "selected_complex_cover"),
+                    list(range(len(complex_covers))),
+                    format_func=lambda i: f"C{i+1}: {cover_to_expr(complex_covers[i], data.condition_cols)}",
+                    key="selected_complex_cover_idx",
+                )
+                st.markdown(f"**{_t(lang, 'selected_complex_cover_terms')}**")
+                display_dataframe(selected_cover_chart(lang, data, complex_covers, idx), height=300)
+        with st.expander("Complex PI-chart source table", expanded=False):
+            display_dataframe(frames.get("Complex_PI_Chart", pd.DataFrame()), height=420)
+
+    with tab_pars:
+        fig = pi_chart_figure(lang, data, data.R, _t(lang, "parsimonious_pi_chart"))
+        st.plotly_chart(fig, use_container_width=True)
+        render_figure_downloads(fig, "step3_parsimonious_pi_chart", width=1900, height=1250)
+        st.caption(_t(lang, "parsimonious_pi_chart_caption"))
+        c1, c2 = st.columns([1.1, 1.0])
+        with c1:
+            st.markdown(f"**{_t(lang, 'parsimonious_cover_table')}**")
+            display_dataframe(frames.get("Parsimonious_Covers", pd.DataFrame()), height=360)
+        with c2:
+            if pars_covers:
+                idx = st.selectbox(
+                    _t(lang, "selected_parsimonious_cover"),
+                    list(range(len(pars_covers))),
+                    format_func=lambda i: f"S{i+1}: {cover_to_expr(pars_covers[i], data.condition_cols)}",
+                    key="selected_parsimonious_cover_idx",
+                )
+                st.markdown(f"**{_t(lang, 'selected_parsimonious_cover_terms')}**")
+                display_dataframe(selected_cover_chart(lang, data, pars_covers, idx), height=300)
+        with st.expander("Parsimonious PI-chart source table", expanded=False):
+            display_dataframe(frames.get("Parsimonious_PI_Chart", pd.DataFrame()), height=420)
 
 def render_step_4(lang: str, data, pars_covers, frames: Dict[str, pd.DataFrame]) -> None:
     show_step_header(lang, "step4_title", "step4_why")
@@ -1089,7 +1293,7 @@ def render_step_4(lang: str, data, pars_covers, frames: Dict[str, pd.DataFrame])
     with c1:
         fig = boundary_size_figure(lang, frames)
         st.plotly_chart(fig, use_container_width=True)
-        render_figure_downloads(fig, "step4_boundary_size")
+        render_figure_downloads(fig, "step4_boundary_size", width=1800, height=1100)
     with c2:
         if len(pars_covers) > 1:
             fig = boundary_overlap_figure(lang, data, pars_covers)
@@ -1105,7 +1309,7 @@ def render_step_5(lang: str, data, directions, complex_covers, pars_covers, pair
     st.markdown(f"**{_t(lang, 'path_stability_audit')}**")
     fig = path_stability_figure(lang, frames)
     st.plotly_chart(fig, use_container_width=True)
-    render_figure_downloads(fig, "figure4_path_stability")
+    render_figure_downloads(fig, "figure4_path_stability", width=1900, height=1250)
     path_df = frames.get("Path_Stability", pd.DataFrame())
     if not path_df.empty:
         p1, p2 = st.columns([1.0, 1.0])
@@ -1127,7 +1331,7 @@ def render_step_5(lang: str, data, directions, complex_covers, pars_covers, pair
     with c2:
         st.markdown(f"**{_t(lang, 'all_intermediate_records')}**")
         df = frames.get("Intermediate_All", pd.DataFrame())
-        cols = [c for c in ["record_id", "parsimonious_id", "intermediate_expr", "|BS|", "|UT|", "|used_remainders|", "|GA|", "|GB|"] if c in df.columns]
+        cols = [c for c in ["record_id", "cover_pair", "complex_id", "parsimonious_id", "intermediate_expr", "|B_j|", "|P∪E_ij|", "|E_ij|", "|G^A_ij|", "|G^B_ij|"] if c in df.columns]
         display_dataframe(df[cols] if not df.empty else df, height=320)
 
     if len(data.condition_cols) <= 10 and pair_results:
@@ -1328,7 +1532,7 @@ def main() -> None:
     elif step == 1:
         render_step_2(lang, data, directions, conflicts, frames)
     elif step == 2:
-        render_step_3(lang, data, pars_covers, frames)
+        render_step_3(lang, data, complex_covers, pars_covers, frames)
     elif step == 3:
         render_step_4(lang, data, pars_covers, frames)
     elif step == 4:

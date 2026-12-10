@@ -1,4 +1,4 @@
-# fsQCA Intermediate-Solution Logical Remainder Transparency Report V1.1.0
+# fsQCA Intermediate-Solution Logical Remainder Transparency Report V1.2.0
 
 中文说明见下方。
 
@@ -6,16 +6,16 @@
 
 This project provides a **post-processing transparency report generator with a supporting implementation** for fsQCA intermediate solutions. It is designed to complement, not replace, standard fsQCA software.
 
-The implementation starts from a standard fsQCA truth-table CSV and reports how logical remainders are used or excluded in intermediate-solution generation. It focuses on:
+The implementation starts from a standard fsQCA truth-table CSV and reports how logical remainders are admitted or excluded in intermediate-solution generation. It focuses on:
 
 - positive rows \(P\), observed negative rows \(N\), and logical remainders \(R\);
 - directional expectations and possible \(P \rightarrow N\) directional conflicts;
 - prime implicant chart structure;
-- tied prime implicants and the resulting **tied PI-cover alternatives**;
-- the parsimonious boundary \(B_S=\Gamma(S)\) of each tied PI-cover;
+- tied prime implicants, optimal complex-cover alternatives, optimal parsimonious-cover alternatives, and the resulting **cover-pair records** \((C_i,S_j)\);
+- the parsimonious boundary \(B_j=R\cap\Gamma(S_j)\) of each parsimonious-cover alternative;
 - the standard complex--parsimonious term-pair procedure in intermediate-solution generation;
-- used logical remainders;
-- \(G_A\) and \(G_B\) as reporting categories for excluded remainders;
+- admitted logical remainders \(E_{ij}\);
+- \(G^A_{ij}\) and \(G^B_{ij}\) as reporting categories for excluded remainders;
 - path-stability and minterm-stability summaries;
 - publication-oriented figure export in PDF and PNG formats.
 
@@ -30,13 +30,15 @@ The implementation does **not** perform fuzzy-set calibration, truth-table const
 | Logical remainders \(R\) | Unobserved or non-selected configurations in the Boolean space. |
 | Directional expectations | Researcher-specified directions used for easy-counterfactual reasoning. |
 | Prime implicant chart | A coverage matrix between prime implicants and target positive rows. |
-| Tied PI-cover alternatives | Alternative prime-implicant covers formed by tied prime implicants. They cover the target positive rows but need not be logically equivalent over the full Boolean space. |
-| Parsimonious boundary \(B_S\) | The full Boolean region covered by a tied PI-cover \(S\), i.e. \(B_S=\Gamma(S)\). |
-| Used logical remainders | Remainders used by the standard complex--parsimonious term-pair procedure in intermediate-solution generation. |
-| \(G_A\) | Directionally reachable remainders inside \(B_S\) but not used by the standard procedure. |
-| \(G_B\) | Directionally reachable remainders outside \(B_S\). |
+| Complex-cover alternatives \(C_i\) | Optimal complex-solution covers. They cover the positive rows without using logical remainders as don't-cares. |
+| Parsimonious-cover alternatives \(S_j\) | Optimal parsimonious covers formed by tied prime implicants while allowing logical remainders as don't-cares. |
+| Cover-pair records \((C_i,S_j)\) | The pair-level records used by the audit. Each pair may induce a different admitted-remainder set \(E_{ij}\). |
+| Parsimonious boundary \(B_j\) | The logical-remainder boundary associated with \(S_j\), defined as \(B_j=R\cap\Gamma(S_j)\). |
+| Admitted logical remainders \(E_{ij}\) | Remainders admitted by the standard complex--parsimonious term-pair procedure for cover pair \((C_i,S_j)\). |
+| \(G^A_{ij}\) | Directionally reachable remainders inside \(B_j\) but not admitted in \(E_{ij}\). |
+| \(G^B_{ij}\) | Directionally reachable remainders outside \(B_j\). |
 
-Important: **tied PI-cover alternatives are not called equivalent solutions**. They are alternatives in the prime-implicant-chart sense. Their full Boolean spans \(B_S\) may differ.
+Important: **cover-pair alternatives are not called equivalent solutions**. They are alternatives in the prime-implicant-chart sense. Their admitted-remainder sets \(E_{ij}\) and excluded-remainder categories may differ.
 
 ## 3. Installation
 
@@ -104,10 +106,10 @@ The app presents the process as a seven-step workflow. Only Steps 2, 5, and 6 ar
 
 1. **Data import**: identify \(P\), \(N\), and \(R\).
 2. **Audit 1: Directional conflict**: inspect whether any positive row can directionally reach an observed negative row.
-3. **PI chart source**: display the prime implicant chart and tied PI-cover alternatives.
-4. **Boundary view**: visualize \(B_S=\Gamma(S)\) across tied PI-covers as explanatory evidence.
-5. **Audit 2: Intermediate-expression stability**: check whether tied PI-cover alternatives induce different intermediate expressions and identify stable core paths and cover-sensitive paths.
-6. **Audit 3: Logical-remainder status**: check whether remainders switch between used, \(G_A\), \(G_B\), and outside-audit states across tied PI-covers.
+3. **PI chart source**: display both the complex-minimization PI chart (ON=P, DC=∅) and the parsimonious-minimization PI chart (ON=P, DC=R), together with the resulting complex-cover and parsimonious-cover alternatives.
+4. **Boundary view**: visualize \(B_j=R\cap\Gamma(S_j)\) across parsimonious-cover alternatives as explanatory evidence.
+5. **Audit 2: Intermediate-expression stability**: check whether cover-pair records induce different intermediate expressions and identify stable core paths and cover-sensitive paths.
+6. **Audit 3: Logical-remainder status**: check whether remainders switch between admitted, \(G^A_{ij}\), \(G^B_{ij}\), and outside-audit states across cover-pair records.
 7. **Audit summary**: aggregate the three audit results and export an Excel report.
 
 The diagnostic labels are structural, rule-based transparency indicators, not statistical significance tests and not solution-quality scores.
@@ -131,6 +133,8 @@ The Excel report includes sheets such as:
 
 - `Summary`
 - `Truth_Table`
+- `Complex_PI_Chart`
+- `Parsimonious_PI_Chart`
 - `Complex_Covers`
 - `Parsimonious_Covers`
 - `Intermediate_All`
@@ -150,16 +154,16 @@ The Excel report includes sheets such as:
 
 本项目提供一个 **fsQCA 中间解逻辑余项透明报告生成器及其支持性实现**。它是 fsQCA 标准软件的后处理补充，而不是替代软件。
 
-该实现从 fsQCA 标准真值表 CSV 出发，报告中间解生成过程中逻辑余项如何被使用或排除。它主要关注：
+该实现从 fsQCA 标准真值表 CSV 出发，报告中间解生成过程中逻辑余项如何被采纳或排除。它主要关注：
 
 - 正向行 \(P\)、观察到的负向行 \(N\) 与逻辑余项 \(R\)；
 - 方向预期与可能的 \(P \rightarrow N\) 方向冲突；
 - prime implicant chart / PI 图；
-- tied prime implicants 及其形成的 **备选 PI-cover**；
-- 每个备选 PI-cover 的简约边界 \(B_S=\Gamma(S)\)；
+- tied prime implicants、complex-cover alternatives、parsimonious-cover alternatives 及其形成的 **cover-pair records** \((C_i,S_j)\)；
+- 每个 parsimonious-cover alternative 的边界 \(B_j=R\cap\Gamma(S_j)\)；
 - 中间解生成中的标准 complex--parsimonious 项对程序；
-- 已使用逻辑余项；
-- 作为被排除余项报告类别的 \(G_A\) 与 \(G_B\)；
+- 被采纳的逻辑余项 \(E_{ij}\)；
+- 作为被排除余项报告类别的 \(G^A_{ij}\) 与 \(G^B_{ij}\)；
 - 路径稳定性与最小项稳定性摘要；
 - 面向论文写作的 PDF / PNG 图形导出。
 
@@ -174,13 +178,15 @@ The Excel report includes sheets such as:
 | 逻辑余项 \(R\) | 布尔空间中未观察或未被纳入正/负向行的配置。 |
 | 方向预期 | 研究者用于 easy counterfactual reasoning 的方向设定。 |
 | PI 图 / prime implicant chart | prime implicants 与目标正向行之间的覆盖矩阵。 |
-| 备选 PI-cover | 由 tied prime implicants 形成的备选简约 cover。它们覆盖同一组目标正向行，但不必在完整布尔空间中逻辑等价。 |
-| 简约边界 \(B_S\) | 备选 PI-cover \(S\) 在完整布尔空间中的覆盖区域，即 \(B_S=\Gamma(S)\)。 |
-| 已使用逻辑余项 | 标准 complex--parsimonious 项对程序实际使用的逻辑余项。 |
-| \(G_A\) | 方向可达且位于当前 \(B_S\) 内、但未被标准程序使用的逻辑余项。 |
-| \(G_B\) | 方向可达但位于当前 \(B_S\) 外的逻辑余项。 |
+| complex-cover alternatives \(C_i\) | 不使用 logical remainders as don't-cares 的 optimal complex-solution covers。 |
+| parsimonious-cover alternatives \(S_j\) | 允许 logical remainders as don't-cares 的 optimal parsimonious covers。 |
+| cover-pair records \((C_i,S_j)\) | 审查中的双索引记录；每个 cover pair 可诱导一个 admitted-remainder set \(E_{ij}\)。 |
+| parsimonious boundary \(B_j\) | 由 \(S_j\) 诱导的 logical-remainder boundary，即 \(B_j=R\cap\Gamma(S_j)\)。 |
+| admitted logical remainders \(E_{ij}\) | cover pair \((C_i,S_j)\) 下被标准 complex--parsimonious term-pair procedure 采纳的逻辑余项。 |
+| \(G^A_{ij}\) | 方向可达且位于 \(B_j\) 内、但未进入 \(E_{ij}\) 的逻辑余项。 |
+| \(G^B_{ij}\) | 方向可达但位于 \(B_j\) 外的逻辑余项。 |
 
-注意：**备选 PI-cover 不是“等价解”**。它们是在 PI 图意义上的备选 cover，其完整布尔覆盖区域 \(B_S\) 可以不同。
+注意：**cover-pair alternatives 不是“等价解”**。它们是在 PI 图意义上的备选 cover，其 admitted-remainder set \(E_{ij}\) 和 excluded-remainder categories 可以不同。
 
 ## 9.3 使用方法
 
@@ -208,10 +214,10 @@ run_app.py
 
 1. **数据导入**：识别 \(P\)、\(N\)、\(R\)。
 2. **审查一：方向冲突**：检查是否存在正向配置在当前方向预期下可达观察到的负向配置。
-3. **PI 图来源**：展示 PI 图与由 tied prime implicants 形成的备选 PI-cover。
-4. **边界说明**：可视化不同备选 PI-cover 的 \(B_S=\Gamma(S)\)，作为后续差异的解释性证据。
-5. **审查二：中间解稳定性**：检查备选 PI-cover 是否诱导出不同中间解表达式，并区分稳定核心路径和 cover-sensitive 路径。
-6. **审查三：逻辑余项状态**：检查逻辑余项是否在不同备选 PI-cover 下发生 used、\(G_A\)、\(G_B\) 或未进入审查区域之间的状态转换。
+3. **PI 图来源**：分别展示 complex minimization 的 PI chart（ON=P, DC=∅）和 parsimonious minimization 的 PI chart（ON=P, DC=R），并展示对应的 complex-cover alternatives 与 parsimonious-cover alternatives。
+4. **边界说明**：可视化不同 parsimonious-cover alternatives 的 \(B_j=R\cap\Gamma(S_j)\)，作为后续差异的解释性证据。
+5. **审查二：中间解稳定性**：检查 cover-pair records 是否诱导出不同中间解表达式，并区分稳定核心路径和 cover-sensitive 路径。
+6. **审查三：逻辑余项状态**：检查逻辑余项是否在不同 cover-pair records 下发生 admitted、\(G^A_{ij}\)、\(G^B_{ij}\) 或未进入审查区域之间的状态转换。
 7. **审查汇总**：汇总三项审查结论，并导出 Excel 报告。
 
 软件中的 Pass / Caution / Warning 是结构性透明审查提示，不是统计显著性检验，也不是解质量评分。
