@@ -1,0 +1,170 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QCA · Remainder sensitivity</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#183449;font:15px/1.5 system-ui,sans-serif}header{background:#102e41;color:#fff;padding:24px max(4%,calc((100% - 1260px)/2))}h1{font:normal 32px Georgia;margin:6px 0}header small,.tag{font-weight:700;letter-spacing:2px;font-size:11px;color:#91ddcb}main{width:92%;max-width:1260px;margin:24px auto;display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px}aside,article{background:white;border:1px solid #dce5eb;border-radius:12px;padding:20px;min-width:0}aside{align-self:start}h2{font-size:18px;margin:0 0 12px}h3{margin:20px 0 6px;font-size:14px}button,select,input,textarea{font:inherit;color:inherit;max-width:100%;border-radius:6px;border:1px solid #c8d6df;padding:8px;background:white}button,select,summary{cursor:pointer}button:hover{background:#edf7f6}button:disabled{opacity:.45}select,input,textarea,#start{width:100%}textarea{font:12px/1.55 monospace;resize:vertical;white-space:pre}#start{background:#006c63;color:white;font-weight:bold;margin-top:10px;border:0;padding:12px}.note,details{font-size:13px;color:#496276}summary{color:#11645e;font-weight:600;margin:9px 0}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.grid div{padding:10px;border-radius:8px;background:#eff6f6;font-size:12px}.grid b{display:block;color:#00645c;font-size:22px;overflow-wrap:anywhere}.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}.bar>*{width:auto}.bar h2{margin:0 auto 0 0}.scroll{overflow:auto;max-height:520px}table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font:13px/1.5 system-ui;font-variant-numeric:tabular-nums}th,td{padding:9px;text-align:right;border-bottom:1px solid #e5ebef}th{position:sticky;top:0;background:#203e52;color:white}td:first-child,td:nth-child(2),th:first-child,th:nth-child(2){text-align:left}td:first-child,code{font-family:monospace}tr:hover{background:#eff7f7}.sensitive{color:#a04613;font-weight:bold}.mix{display:flex;width:92px;height:8px;border-radius:3px;overflow:hidden;background:#ddd}.mix i{display:block}#message{color:#9b4219;overflow-wrap:anywhere}#chart{overflow-wrap:anywhere}details p{margin:6px 0}footer{margin-top:16px;border-top:1px solid #dde4e9;padding-top:12px}@media(max-width:850px){main{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}h1{font-size:25px}}
+</style>
+<header><small>fsQCA　/　METHODS COMPANION　·　1.0</small><h1>Logical remainder sensitivity</h1>Exact counts across minimum covers · Local computation</header>
+<main><aside><h2>Truth table</h2><select id="preset" aria-label="Examples"><option>School transformation</option><option>Lipset</option><option>Three states</option><option>Changing exclusions</option><option>Crossed covers</option><option>Custom table</option></select>
+<h3>Import CSV</h3><input type="file" accept=".csv,.txt" id="file"><p class="note">Or edit the table below. Use a header and binary condition columns, followed by a binary outcome. Omitted rows are remainders.</p>
+<textarea id="source" rows="8" spellcheck="false" aria-label="CSV data"></textarea>
+<h3>Outcome column</h3><input id="outcome" value="Y">
+<h3>Directions in column order</h3><input id="dir" aria-label="Directions" value="111111-"><div class="note">1 increase · 0 decrease · – fixed<br>Use a hyphen for a fixed coordinate.</div>
+<button id="start">Run analysis</button><div role="status" id="message"></div>
+<details><summary>Input rules & limits</summary><p>UTF-8 comma-separated CSV, one line per observed configuration. Quote fields with double quotes. Headers are unique. An optional number column contains nonnegative integer frequencies. Rows with zero frequency are omitted. The fields raw consist., PRI consist. and SYM consist. are ignored. All other columns except the outcome are conditions. No calibration or threshold adjustment.</p><p>1–9 conditions, 1–14 positives. The tool stops without partial results above 512 complex covers or its resource limits. No data leave this page.</p></details></aside>
+<article><div class="bar"><h2>Cover comparison</h2><button id="save" disabled>Export CSV</button><button id="json" disabled>Save JSON</button></div>
+<div id="info" class="note"></div><div id="stats" class="grid"></div><p id="summary"></p>
+<div class="bar"><h2>Remainder profiles</h2><select id="scope" aria-label="Row filter"><option>Reachable</option><option>Admission changes</option><option>Any status change</option><option>All remainders</option></select><input id="search" aria-label="Search" size="11" placeholder="Bit pattern"></div>
+<p class="note"><b style="color:#00836c">● E</b> admitted　<b style="color:#ba620e">● A</b> inside exclusion　<b style="color:#6550a8">● B</b> outside exclusion</p>
+<div class="scroll"><table><thead><tr><th>Row</th><th>Status</th><th>Profile</th><th>E</th><th>A</th><th>B</th><th>Share E</th><th>Sᴇ</th><th>S₃</th></tr></thead><tbody id="body"></tbody></table></div>
+<div id="shown" class="note"></div><footer>
+<details open><summary>Reading the results</summary>Each record combines a minimum complex cover and a minimum parsimonious cover. Sᴇ is the fraction of unordered pairs of distinct records that disagree on admission. S₃ also counts pairs that disagree on the reason for exclusion. NA indicates no eligible comparison. Distances are in rows. Scores are rounded to six decimals. Exports include all remainders and exact integer numerators.</details>
+<details><summary>Prime implicants & complex covers</summary><div id="chart"></div></details>
+<details><summary>中文使用说明</summary>可直接切换示例，或导入含表头的二值真值表，指定结果列并按条件列顺序填写方向。1 表示增加，0 表示减少，半角 - 表示方向未指定。点击 Run analysis。默认显示可达余项，All remainders 显示全部。两项指标分别反映纳入判断与三类状态的分歧。仅有一条覆盖记录时无可比记录对。CSV 与 JSON 导出全部余项，保留前导零请将 CSV 的 row 列按文本导入。</details>
+</footer></article></main>
+<script type="text/plain" id="engine">'use strict';
+// All computations use the order of the selected condition columns.
+function calculate({P,N,d}){
+ const fail=m=>{throw Error(m)},q=d.length;
+ if(!/^[01-]{1,9}$/.test(d))fail('Use 1, 0 or - for each of 1–9 conditions.');
+ if(!P.length||P.length>14)fail('This interface accepts 1–14 positive rows.');
+ const obs=P.concat(N);
+ if(obs.some(x=>x.length!==q||/[^01]/.test(x))||new Set(obs).size!==obs.length)fail('Check binary values and duplicate rows.');
+ const U=Array.from({length:2**q},(_,i)=>i.toString(2).padStart(q,'0')),R=U.filter(r=>!obs.includes(r));
+ const fits=(r,t)=>[...t].every((c,i)=>c==='-'||r[i]===c);
+ const sources=r=>P.reduce((m,x,i)=>m|(+[...x].every((b,j)=>b===r[j]||r[j]===d[j])<<i),0);
+ const D=R.filter(sources),up=D.map(sources),full=(1<<P.length)-1;
+ function primes(forbid){
+  const valid=new Map();
+  for(let x of P)for(let a=0;a<2**q;a++){
+   const t=[...x].map((b,j)=>a>>j&1?b:'-').join('');
+   if(!valid.has(t))valid.set(t,!forbid.some(y=>fits(y,t)));
+  }
+  return [...valid].filter(([t,ok])=>ok&&[...t].every((b,i)=>b==='-'||!valid.get(t.slice(0,i)+'-'+t.slice(i+1)))).map(([t])=>({t,a:P.reduce((v,r,i)=>v|(+fits(r,t)<<i),0)}));
+ }
+ const J=primes(N.concat(R)),I=primes(N);
+ // Enumerate only optimal complex covers via an exact cost-to-go recurrence.
+ const memo=new Map(),C=[];
+ function best(i,left){
+  if(!left)return 0;if(i===J.length)return 999;
+  const key=i*65536+left;
+  if(!memo.has(key))memo.set(key,Math.min(best(i+1,left),1+best(i+1,left&~J[i].a)));
+  return memo.get(key)
+ }
+ function walk(i,left,S){
+  if(!left){C.push(S);if(C.length>512)fail('More than 512 complex covers. Use Python.');return}
+  const v=best(i,left);
+  if(best(i+1,left)===v)walk(i+1,left,S);
+  if(best(i+1,left&~J[i].a)+1===v)walk(i+1,left&~J[i].a,[...S,J[i]])
+ }
+ walk(0,full,[]);
+ const width=BigInt(I.length+1),lane=(1n<<width)-1n;
+ let unit=0n;for(let r of D)unit=(unit<<width)|1n;
+ const pack=fn=>{let v=0n;for(let i=D.length-1;i>=0;i--)v=(v<<width)|(fn(i)?lane:0n);return v};
+ for(let s of I){s.hit=D.map(r=>fits(r,s.t));s.v=pack(j=>!s.hit[j])}
+ const totals=D.map(()=>[0n,0n,0n]);let n,tau,vis=0;
+ for(let c of C){
+  let T=new Map([[0,[0,1n,unit,unit]]]);
+  for(let s of I){
+   const inside=c.reduce((v,t)=>v|((t.a&s.a)===t.a?t.a:0),0);
+   const mask=pack(j=>!s.hit[j]||!(up[j]&inside)),next=new Map(T);
+   vis+=T.size;
+   if(vis>3000000||T.size*(D.length+1)*(I.length+1)>100000000)fail('Chart exceeds the browser budget. No partial output. Reduce the input or use Python.');
+   for(let [u,[cost,k,x,y]] of T){
+    const w=u|s.a;if(w===u)continue;
+    const old=next.get(w);
+    if(!old||old[0]>cost+1)next.set(w,[cost+1,k,x&mask,y&s.v]);
+    else if(old[0]===cost+1)next.set(w,[cost+1,old[1]+k,old[2]+(x&mask),old[3]+(y&s.v)]);
+   }
+   T=next
+  }
+  let [t,k,x,y]=T.get(full);if(n!==undefined&&n!==k)fail('Inconsistent cover counts');
+  n=k;tau=t;
+  for(let a of totals){const i=x&lane,j=y&lane;a[0]+=k-i;a[1]+=i-j;a[2]+=j;x>>=width;y>>=width}
+ }
+ const K=BigInt(C.length)*n,T=K*(K-1n)/2n;
+ const fmt=(x,t)=>t?(Number((x*1000000n+t/2n)/t)/1e6).toString():'NA';
+ let num=0n,delta=0,always=0;
+ const rows=R.map(row=>{
+  const j=D.indexOf(row),[E,A,B]=j<0?[0n,0n,0n]:totals[j],a=E*(K-E),b=a+A*B;
+  if(j>=0&&E+A+B!==K)fail('Partition failure');
+  if(a)delta++;if(E===K)always++;num+=a;
+  return {row,status:j<0?'Unreachable':E===K?'Always admitted':E?'Sensitive':A&&B?'Exclusion varies':'Always excluded',E,A,B,unreachable:j<0?K:0n,share:j<0?'NA':fmt(E,K),diffE:j<0?'NA':a,diff3:j<0?'NA':b,SE:j<0?'NA':fmt(a,T),S3:j<0?'NA':fmt(b,T)}
+ });
+ return {rows,conditions:q,positive:P.length,negative:N.length,reachable:D.length,always,delta,h:I.length,tau,m:C.length,n,K,T,num,distance:fmt(num,T),PIs:I.map(s=>s.t),complex:C.map(c=>c.map(s=>s.t))}
+}
+if(typeof module!=='undefined')module.exports=calculate;
+else self.onmessage=e=>{try{self.postMessage({result:calculate(e.data)})}catch(err){self.postMessage({error:err.message})}}
+
+</script><script>
+const samples=[["\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\",\"number\",\"Y\",\"raw consist.\",\"PRI consist.\",\"SYM consist\"\n1,0,0,1,0,1,1,1,1,0.909677,0.825,0.825\n1,1,1,0,0,1,0,1,1,0.898396,0.839437,0.839437\n1,1,1,0,0,1,1,1,1,0.89384,0.851376,0.851376\n1,0,1,0,0,0,0,1,1,0.872483,0.703124,0.703125\n0,0,1,0,0,1,0,1,0,0.682432,0.347222,0.347222\n0,1,0,0,0,0,0,1,0,0.65444,0.429936,0.445545\n0,1,0,0,0,0,1,1,0,0.626027,0.387892,0.387892\n0,0,1,0,0,0,0,1,0,0.610547,0.235059,0.23506\n1,1,0,0,0,1,1,1,0,0.6,0.268817,0.268817\n1,0,1,0,0,0,1,3,0,0.57619,0.379069,0.37907\n0,0,0,0,0,0,1,4,0,0.56531,0.368585,0.389163\n0,0,0,0,0,0,0,3,0,0.396705,0.148479,0.148479", "111111-", "Y"], ["\"DEV\",\"URB\",\"LIT\",\"IND\",\"STB\",\"number\",\"SURV\",\"raw consist.\",\"PRI consist.\",\"SYM consist\"\n1,1,1,1,1,4,1,0.904206,0.885794,0.893258\n1,0,1,0,1,2,1,0.80427,0.719388,0.719388\n1,0,1,1,1,2,0,0.708772,0.634361,0.634361\n0,0,1,0,1,1,0,0.528571,0.22807,0.22807\n0,0,1,0,0,2,0,0.5209,0.113095,0.133803\n1,1,1,1,0,1,0,0.445255,0.0499999,0.0499999\n1,0,1,1,0,1,0,0.378205,0.0396039,0.0396039\n0,0,0,0,1,2,0,0.278027,0,0\n0,0,0,0,0,3,0,0.215976,0,0", "11111", "SURV"], ["A,B,C,Y\n1,0,0,1\n1,1,1,1\n0,0,1,0\n1,1,0,0", "111", "Y"], ["A,B,C,Y\n0,0,0,1\n0,0,1,1\n0,1,0,1\n0,1,1,1\n1,1,0,1\n1,0,1,0", "111", "Y"], ["A,B,C,D,Y\n0,0,0,0,1\n0,0,1,0,1\n0,0,1,1,1\n0,1,0,0,1\n1,1,0,0,1\n1,1,1,1,1\n0,1,1,0,0\n0,1,1,1,0\n1,0,0,1,0\n1,1,0,1,0", "1111", "Y"]];
+const $=id=>document.getElementById(id);
+let result,config,worker,token=0;
+function input(){
+ function split(l){
+  if(!/^(?:"(?:[^"]|"")*"|[^",]*)(?:,(?:"(?:[^"]|"")*"|[^",]*))*$/.test(l))throw Error('Check CSV quotes.');
+  return l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(v=>v.trim().replace(/^"|"$/g,'').replace(/""/g,'"').trim())
+ }
+ const lines=$('source').value.trim().split(/\r?\n/).filter(l=>l.trim()),head=split(lines.shift()||''),name=$('outcome').value.trim();
+ if(head.some(x=>!x)||new Set(head).size!==head.length||!head.includes(name))throw Error('Check unique column names and outcome.');
+ const ignore=['number','raw consist.','pri consist.','sym consist.','sym consist','pri consist','raw consist'],cols=head.filter(x=>x!==name&&!ignore.includes(x.toLowerCase()));
+ const y=head.indexOf(name),freq=head.findIndex(x=>x.toLowerCase()==='number');
+ const d=$('dir').value.trim().replace(/[◦○–]/g,'-');
+ if(ignore.includes(name.toLowerCase())||d.length!==cols.length)throw Error('Check outcome and directions for '+cols.join(', '));
+ let P=[],N=[];
+ for(let l of lines){
+  const v=split(l);
+  if(v.length!==head.length||freq>=0&&!/^\d+$/.test(v[freq]))throw Error('Check column count or number.');
+  if(freq>=0&&Number(v[freq])===0)continue;
+  const bits=cols.map(c=>v[head.indexOf(c)]);
+  if([...bits,v[y]].some(x=>!['0','1'].includes(x)))throw Error('Binary values required: '+l.slice(0,75));
+  (v[y]==='1'?P:N).push(bits.join(''))
+ }
+ return {P,N,d,cols,outcome:name}
+}
+function clear(){
+ token++;if(worker)worker.terminate();result=null;
+ for(let id of ['body','stats','info','summary','chart','shown','message'])$(id).textContent='';
+ $('save').disabled=$('json').disabled=true;$('start').textContent='Run analysis'
+}
+function show(){
+ if(!result)return;
+ let i=$('scope').selectedIndex,r=result.rows.filter(x=>(i===3||i===2&&x.diff3>0||i===1&&x.diffE>0||i===0&&!x.unreachable)&&x.row.includes($('search').value.trim()));
+ $('body').innerHTML=r.map(x=>'<tr><td>'+x.row+'</td><td class="'+(x.diffE>0?'sensitive':'')+'">'+x.status+'</td><td><span class="mix">'+['E','A','B'].map((k,j)=>'<i style="background:'+['#00836c','#d98930','#7863bc'][j]+';width:'+Number(x[k]*10000n/result.K)/100+'%"></i>').join('')+'</span></td>'+['E','A','B','share','SE','S3'].map(k=>'<td>'+x[k]+'</td>').join('')+'</tr>').join('');
+ $('shown').textContent=r.length+' displayed · '+result.rows.length+' total'
+}
+function run(){
+ clear();let n=token;
+ try{
+ config=input();$('message').textContent='Computing…';$('start').textContent='Restart';
+ let url=URL.createObjectURL(new Blob([$('engine').textContent],{type:'text/javascript'}));
+ worker=new Worker(url);URL.revokeObjectURL(url);
+ worker.onerror=()=>{if(token===n){clear();$('message').textContent='Worker unavailable. Use a current desktop browser.'}};
+ worker.onmessage=e=>{
+ if(token!==n)return;worker.terminate();$('start').textContent='Run analysis';$('message').textContent=e.data.error||'';
+ if(!e.data.result)return;
+ result=e.data.result;let r=result;
+ $('info').textContent=config.cols.join(' · ')+' → '+config.outcome+'   |   '+config.d+'   |   P '+r.positive+'   N '+r.negative+'   R '+r.rows.length;
+ $('stats').innerHTML=[['Complex covers',r.m],['Parsimonious',r.n],['Records',r.K],['Mean distance',r.distance],['Reachable',r.reachable],['Always admitted',r.always],['Sensitive',r.delta],['Unreachable',r.rows.length-r.reachable]].map(([k,x])=>'<div>'+k+'<b>'+x+'</b></div>').join('');
+ $('summary').textContent=(r.delta?'Boolean support varies':'Unique Boolean support')+' · '+r.T+' record pairs · '+r.h+' candidate PIs · '+r.tau+' terms per minimum parsimonious cover';
+ $('chart').textContent='Free bit = -. PIs: '+r.PIs.join(', ')+'. Complex covers: '+r.complex.map(c=>c.join(' + ')).join(' / ');
+ $('save').disabled=$('json').disabled=false;$('scope').selectedIndex=0;$('search').value='';show()
+ };worker.postMessage(config)
+ }catch(e){$('message').textContent=e.message}
+}
+function example(){
+ let a=samples[$('preset').selectedIndex];clear();$('file').value='';
+ if(!a)return;
+ $('source').value=a[0];$('dir').value=a[1];$('outcome').value=a[2];run()
+}
+$('preset').onchange=example;$('start').onclick=run;$('search').oninput=$('scope').onchange=show;
+for(let id of ['dir','outcome','source'])$(id).oninput=()=>{clear();$('preset').selectedIndex=5};
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;clear();let n=token;$('preset').selectedIndex=5;$('source').value='';if(f.size>1000000){$('message').textContent='CSV must be under 1 MB';return}let s=await f.text();if(n===token)$('source').value=s};
+function exportData(json){
+ if(!result)return;
+ const header='row,status,E,A,B,unreachable,share,diffE,diff3,SE,S3,K,T';
+ const data=json?JSON.stringify({config,result},(_,v)=>typeof v==='bigint'?String(v):v,2):[header,...result.rows.map(r=>[...Object.values(r),result.K,result.T].join(','))].join('\r\n');
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:json?'application/json':'text/csv'}));a.download='remainder-sensitivity.'+(json?'json':'csv');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('save').onclick=()=>exportData(false);$('json').onclick=()=>exportData(true);example()
+</script></html>
+

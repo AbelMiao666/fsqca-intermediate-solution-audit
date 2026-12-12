@@ -314,7 +314,7 @@ def get_language() -> str:
         lang = st.selectbox(
             I18N[st.session_state.get("ui_language", "zh")]["language_label"],
             options=["zh", "en"],
-            index=0 if st.session_state.get("ui_language", "zh") == "zh" else 1,
+            index=None,
             format_func=lambda x: "中文" if x == "zh" else "English",
             key="ui_language",
             label_visibility="collapsed",
@@ -759,7 +759,7 @@ def diagnostics_table(lang: str, diagnostics: List[Dict[str, str]]) -> pd.DataFr
 def run_analysis(uploaded_file, frequency_cutoff: float, raw_cutoff: float, pri_cutoff: float,
                  use_outcome: bool, directions: List[Optional[int]], max_covers: int):
     with tempfile.TemporaryDirectory() as td:
-        temp_path = Path(td) / uploaded_file.name
+        temp_path = Path(td) / "table.csv"
         temp_path.write_bytes(uploaded_file.getvalue())
         data = load_truth_table(
             temp_path,
@@ -908,7 +908,7 @@ def selected_cover_chart(lang: str, data, covers: Sequence[Cover], selected_idx:
 
 def boundary_overlap_figure(lang: str, data, pars_covers: Sequence[Cover]) -> go.Figure:
     labels = [f"S{i+1}" for i in range(len(pars_covers))]
-    regions = [gamma_cover(cov, data.universe) for cov in pars_covers]
+    regions = [gamma_cover(cov, data.universe) & data.R for cov in pars_covers]
     z = []
     for a in regions:
         row = []
@@ -1118,7 +1118,7 @@ def automatic_summary(lang: str, data, complex_covers, pars_covers, pair_results
     if pair_results:
         ga_sizes = [len(r.GA) for r in pair_results]
         gb_sizes = [len(r.GB) for r in pair_results]
-        bs_sizes = [len(r.BS) for r in pair_results]
+        bs_sizes = [len(r.BS & data.R) for r in pair_results]
         ut_sizes = [len(r.UT) for r in pair_results]
         ga_range = f"{min(ga_sizes)}–{max(ga_sizes)}"
         gb_range = f"{min(gb_sizes)}–{max(gb_sizes)}"
@@ -1453,6 +1453,12 @@ def render_step_7(lang: str, data, complex_covers, pars_covers, pair_results, co
 def main() -> None:
     init_state()
     lang = get_language()
+    zh = lang == "zh"
+    modes = ["余项敏感性", "完整路径审查"] if zh else ["Remainder sensitivity", "Full path audit"]
+    if st.sidebar.radio("分析模式" if zh else "Mode", modes) == modes[0]:
+        from sensitivity import panel
+        panel(st, zh)
+        return
     st.title(_t(lang, "app_title"))
     st.markdown(_t(lang, "app_intro"))
 
@@ -1472,7 +1478,7 @@ def main() -> None:
         return
 
     with tempfile.TemporaryDirectory() as td:
-        preview_path = Path(td) / uploaded.name
+        preview_path = Path(td) / "table.csv"
         preview_path.write_bytes(uploaded.getvalue())
         try:
             preview_data = load_truth_table(
@@ -1495,6 +1501,10 @@ def main() -> None:
             directions.append(1 if val == "+" else 0 if val == "-" else None)
         run = st.button(_t(lang, "run_analysis"), type="primary", use_container_width=True)
 
+    key = (uploaded.getvalue(), tuple(directions), use_outcome, frequency_cutoff, raw_cutoff, pri_cutoff, max_covers)
+    if st.session_state.get("last_input") != key or run:
+        st.session_state.pop("analysis", None)
+        st.session_state["last_input"] = key
     if run or "analysis" not in st.session_state:
         if run:
             try:

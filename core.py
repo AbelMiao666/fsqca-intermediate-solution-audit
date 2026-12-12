@@ -353,7 +353,7 @@ def enumerate_irredundant_covers(pis: Set[Term], on_set: Set[Minterm], universe:
 
     def rec(selected: FrozenSet[int], covered: FrozenSet[Minterm]) -> None:
         if len(results) >= max_covers:
-            return
+            raise RuntimeError("Cover search limit reached. No partial results reported.")
         if selected in visited:
             return
         visited.add(selected)
@@ -723,7 +723,7 @@ def make_report(data: TruthTableData,
     ])
     pars_df = pd.DataFrame([
         {"parsimonious_id": i, "expression": cover_to_expr(cov, conditions), "terms_patterns": "; ".join(term_to_pattern(t) for t in cov),
-         "boundary_size_Bj": len(gamma_cover(cov, U)),
+         "boundary_size_Bj": len(gamma_cover(cov, U) & data.R),
          "same_observed_positive_rows": (gamma_cover(cov, U) & data.P) == data.P,
          "covers_P": data.P <= gamma_cover(cov, U)}
         for i, cov in enumerate(pars_covers, start=1)
@@ -740,7 +740,7 @@ def make_report(data: TruthTableData,
             "parsimonious_expr": r.parsimonious_expr,
             "intermediate_expr": r.intermediate_expr,
             "cover_pair": f"(C{r.complex_id}, S{r.parsimonious_id})",
-            "|B_j|": len(r.BS),
+            "|B_j|": len(r.BS & data.R),
             "|P∪E_ij|": len(r.UT),
             "|E_ij|": len(r.used_remainders),
             "|G^A_ij|": len(r.GA),
