@@ -1,0 +1,20 @@
+effective triples 54240
+case1 4 8 116 h,m,n,D 10 1 15 22 bounds 40 88
+distance numerator 318
+matched 1740 Counter({'not_reachable': 1410, 'admitted': 281, 'GB': 28, 'GA': 21})
+case2 2 7 23 h,m,n,D 2 1 1 1 bounds 12 12
+distance numerator 0
+matched 23 Counter({'not_reachable': 22, 'admitted': 1})
+ABE 2 2 4 h,m,n,D 4 1 4 1 bounds 1 2
+distance numerator 4
+C [('100', '111')] S [('1-1', '10-'), ('-11', '10-'), ('-00', '1-1'), ('-00', '-11')] {'101': ['admitted', 'admitted', 'GA', 'GB']}
+AB 5 1 2 h,m,n,D 3 1 2 2 bounds 1 1
+distance numerator 1
+C [('-10', '0--')] S [('-1-', '0--'), ('--0', '0--')] {'100': ['GB', 'GA'], '111': ['admitted', 'GB']}
+multi 5 2 1 h,m,n,D 6 2 4 1 bounds 0 1
+distance numerator 0
+C [('00-', '1-0', '11-'), ('-00', '00-', '11-')] S [('00-', '1-0', '11-'), ('-00', '00-', '11-'), ('-11', '00-', '1-0'), ('-00', '0-1', '11-')] {'011': ['GB', 'GB', 'GA', 'GA', 'GB', 'GB', 'GA', 'GA']}
+bounds passed
+crossed 6 4 6 h,m,n,D 7 2 2 6 bounds 4 5
+distance numerator 15
+C [('-100', '00-0', '001-', '1111'), ('-100', '0-00', '001-', '1111')] S [('--00', '00--', '1-1-'), ('--00', '-01-', '1-1-')] {'0001': ['admitted', 'GB', 'GA', 'GB'], '1011': ['GA', 'admitted', 'GA', 'admitted'], '1010': ['GA', 'admitted', 'GA', 'admitted'], '1000': ['GA', 'GA', 'admitted', 'admitted']}
