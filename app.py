@@ -1384,7 +1384,13 @@ def render_step_6(lang: str, data, pair_results, frames: Dict[str, pd.DataFrame]
             format_func=lambda i: f"record {i+1}: {pair_results[i].intermediate_expr}",
             key="flow_record",
         )
-        fig = remainder_flow_figure(lang, pair_results[rec_idx], data)
+        record = pair_results[rec_idx]
+        st.write(f"C{record.complex_id}: {record.complex_expr} · S{record.parsimonious_id}: {record.parsimonious_expr}")
+        _, total, score = core.selected_dependence(
+            record.used_remainders, core.record_frequencies(pair_results), len(pair_results))
+        from sensitivity import show_dependence
+        show_dependence(st, lang == "zh", score, total, len(pair_results))
+        fig = remainder_flow_figure(lang, record, data)
         st.plotly_chart(fig, use_container_width=True)
         render_figure_downloads(fig, "step6_remainder_flow")
     fig = ga_gb_figure(lang, frames)

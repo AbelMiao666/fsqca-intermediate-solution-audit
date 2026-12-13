@@ -2,15 +2,17 @@
 
 [English](README.en.md)
 
-给定同一张真值表和同一组方向性预期，可能有多组覆盖都达到最少项数。选择不同的覆盖，哪些逻辑余项仍会进入中间解？哪些会随选择改变？
+本项目配套论文 *Logical Remainder Sensitivity in fsQCA Intermediate Solutions*。固定真值表和方向性预期后，不同的最小覆盖可能对同一个逻辑余项作出不同判断。
 
-本软件逐行比较这些结果，帮助研究者找出需要进一步核查的反事实假设。例如，学校案例中有 22 个方向上可达的余项，其中 7 个的纳入状态会随覆盖选择改变。
+两个软件版本都能逐行比较这些结果，帮助研究者找出需要进一步核查的反事实假设。例如，学校案例中有 22 个方向上可达的余项，其中 7 个的纳入状态会随覆盖选择改变。
 
 | 想做什么 | 使用哪个版本 | 可以导出什么 |
 | --- | --- | --- |
 | 重现论文的表格、模拟和校验 | [论文复现](#paper) · replication/ | 逐行计数、汇总表和验证日志 |
 | 快速找出哪些余项不稳定 | [简易版](#simple) · 浏览器打开 HTML | CSV、JSON |
 | 追踪具体覆盖、路径和排除原因 | [完整版](#full) · Python 界面 | 敏感性 CSV、完整审查 Excel |
+
+**第一次使用**　只想分析自己的真值表，下载 [index.html](index.html) 即可。需要查看每条推导路径或导出 Excel 时，下载整个仓库并运行完整版。要核对论文表 3 的数据，请直接打开 [分组统计表](replication/counting/recorded/groups.csv)，筛选以 `main_Q` 开头的五行。三种算法的计时来自研究脚本，两个软件界面均不提供计时方法切换。
 
 <a id="simple"></a>
 ## QCA 检查软件一 · 简易版（免安装）
@@ -22,8 +24,20 @@
 
 学校示例应得到 15 条覆盖记录、105 对记录，平均每对约有 3.03 个余项的纳入判断不同。网页最多接受 9 个条件、14 个正组态和 512 个最小复杂覆盖，搜索超过资源上限时会停止。
 
+### 所选解的反事实依赖性（正文公式 9）
+
+**Selected solution** 可切换复杂覆盖和简约覆盖。两侧默认优先显示文字数最少的覆盖，统计仍保留全部最小项数覆盖对。模式串按条件列排列，`-` 表示该项不限制此条件。简约覆盖超过 512 个时，用 `+` 连接候选 PI 模式串，程序会验证覆盖是否完整且项数最少。
+
+`L_sel` 表示其余记录平均遗漏多少个所选解纳入的余项。对每个已纳入行，用总记录数 K 减去纳入次数 E，合计后除以 K−1。只有一条记录时显示 `NA`。指标具有方向性，低值不能作为优选解的依据。
+
+学校示例默认选中 `D + BC + Ag` 对应的简约覆盖。其余 14 条记录合计遗漏 49 次，**L_sel = 3.50**。选择 **Selected admissions** 按 **Omitted by** 从高到低查看，`1101011` 和 `1101111` 各被遗漏 12 次。总体平均距离 3.03 则比较全部 105 对记录。
+
+CSV 包含 `selected_admission`、`omitted_by`、`alternatives`、`omissions`、`L_sel` 和两侧覆盖。未纳入行的遗漏次数留空。JSON 的 `selected` 包含所选覆盖及每个已纳入行的遗漏次数。切换后重新导出可保存新的结果。
+
 <a id="full"></a>
 ## QCA 检查软件二 · 完整版（Python + Streamlit）
+
+在 **余项敏感性 → 所选解审查** 切换两侧覆盖，筛选 **所选解纳入** 查看遗漏次数。简约覆盖超过 512 个时，使用多选框指定各项。**完整路径审查** 第 6 步显示当前记录的 `L_sel`。新导出的 Excel 在 `Intermediate_All` 表中列出每条记录的 `alternatives`、`omissions` 和 `L_sel`。历史复现工作簿保持原样。
 
 下载整个项目，在含有 `app.py` 的目录打开终端。建议使用 Python 3.11，首次运行先安装依赖。
 
@@ -44,7 +58,7 @@ python -m streamlit run app.py
 
 ## 准备真值表
 
-两个版本都使用已完成结果赋值的 UTF-8 CSV 真值表。每个观测组态占一行，条件和结果取 0 或 1。按顺序放置条件列、可选的频数列 `number`、结果列。未列出的组态和频数为零的组态按余项处理。可直接下载下表中的文件试用。
+两个版本都使用已完成结果赋值的 UTF-8 CSV 真值表。请先完成校准和真值表构建，勿上传逐个案例的隶属度数据。每个观测组态占一行，条件和结果取 0 或 1。按顺序放置条件列、可选的频数列 `number`、结果列。未列出的组态和频数为零的组态按余项处理。可直接下载下表中的文件试用。
 
 | 示例真值表 | 结果列 | 网页方向 | 完整路径审查方向 |
 | --- | --- | --- | --- |
@@ -70,16 +84,18 @@ python -m streamlit run app.py
 
 例如，学校案例的 `1011011` 有 9 次纳入、4 次边界内排除、2 次边界外排除。105 对记录中，54 对的纳入判断不同，另有 8 对的排除原因不同。因此 SE 为 54/105，S3 为 62/105。
 
+**如何判断哪些行需要回查**　若 `0 < E < K`（K 为记录总数），建议对照一条纳入记录和一条排除记录，检查选择依据。若 `SE = 0` 且 `S3 > 0`，所有记录都排除了该余项，但排除原因不同。分歧比例反映覆盖选择对判断的影响，不能解释为结论出错的概率。
+
 `NA` 表示指标不适用。不可达余项不参与分歧计算。Lipset 示例只有一条记录，无法形成记录对。用电子表格打开 CSV 时，请将组态编码列按文本导入以保留前导零。
 
-论文补充材料 S4 中的 QCA_Sensitivity.html 即本目录的 index.html。简易版仅需下载生成好的 HTML，web/interface.html 是构建模板。
+论文补充材料 S6.2 中的 QCA_Sensitivity.html 即本目录的 index.html。简易版仅需下载生成好的 HTML，web/interface.html 是构建模板。
 
 ## 项目文件
 
 | 文件 | 用途 |
 | --- | --- |
 | [index.html](index.html) | 独立网页，包含示例和计算程序 |
-| [web/](web/) | 简易版源码。engine.js 负责计算，interface.html 是界面模板。仅开发时在根目录运行 `python web/build.py` 重新生成 index.html，再用 `node web/test.js` 核对五个示例的 151 行结果。 |
+| [web/](web/) | 简易版源码。engine.js 负责计数，review.js 负责选择覆盖和计算 L_sel，interface.html 是界面模板。仅开发时在根目录运行 `python web/build.py` 重新生成 index.html，再用 `node web/test.js` 核对五个示例的 151 行结果。 |
 | [true_table/](true_table/) | 两份可直接导入的真值表 |
 | [app.py](app.py) · [run_app.py](run_app.py) | 完整版主入口，后者供 PyCharm 等 IDE 直接运行 |
 | [requirements.txt](requirements.txt) | Python 依赖清单 |
@@ -92,34 +108,49 @@ python -m streamlit run app.py
 <a id="paper"></a>
 ## 论文复现
 
-仅复现论文时，无需启动网页或 Streamlit。在项目根目录使用 Python 3.11，建议在副本中运行。保留 Python 的断言检查。下列命令会重建部分输出文件。
+以下各组命令均从仓库根目录开始，请分别在新终端运行。推荐 Python 3.11，保留断言检查。若只查看论文结果，打开下表中的文件即可。
+
+| 目标 | 从这里查看 |
+| --- | --- |
+| 正文表 3 与补充材料 S5 | [groups.csv](replication/counting/recorded/groups.csv) 中的 `main_Q1`、`main_Q2`、`main_Q10`、`main_Q100`、`main_Q1000`。依次读取 `enum2`、`vector2`、`dual2` 三列，单位为毫秒。 |
+| 五项研究与学校案例（S3） | [summary.csv](replication/output/published/summary.csv) 汇总五项研究。[school_functions.csv](replication/output/published/school_functions.csv) 列出 15 条记录与 6 个函数的对应关系。[school_equal_functions.csv](replication/output/published/school_equal_functions.csv) 对照同一函数下的排除原因。 |
+| 逐表计数与核验 | [results.csv](replication/counting/recorded/results.csv) 保存 821 张表的结果。[verified.csv](replication/counting/recorded/verified.csv) 逐表记录 172,735 组验证。 |
+| 原模拟设计（S2.1–S2.2） | [exploration/summary.csv](replication/exploration/summary.csv) 汇总同覆盖数与方向限制实验。 |
+
+### 1. 核对计数和性能表（S2.3、S4、S5）
+
+仅需 Python 标准库。前两条脚本重建候选池、核对归档计时并重新计算 821 张表的双侧计数。最后一条另行运行小规模独立枚举验证，耗时较长。
+
+```bash
+cd replication/counting
+python -B design.py
+python -B review.py --all
+python -B verify.py
+```
+
+重新计时请看 [counting/README.md](replication/counting/README.md)。`engine.py` 实现枚举、双向向量 DP 和双侧 DP。归档结果保留在 `recorded/`。TO 表示超时，补跑仅用于核验，未替代三次计时的中位数。
+
+### 2. 复核案例、历史记录和文字数筛选（S1、S3）
 
 ```bash
 python -m pip install numpy "pandas>=2,<3" "openpyxl>=3.1"
 cd replication
 python -B audit.py
 python -B published.py
-python -B verify.py
-python -B summary.py
-python -B recheck.py
-cd exploration
+```
+
+`audit.py` 核查局部规则、构造例和历史工作簿。`published.py` 读取 [inputs/](replication/inputs/) 中的真值表，生成 [output/published/](replication/output/published/) 下的结果，包括 `school_tiebreak.csv`。公开复现从真值表开始，不含逐校数据。只有持有已校准数据时才需要按 S3.1 另行使用 `school_check.py`。
+
+### 3. 重建原模拟（S2.1–S2.2）
+
+使用与步骤 2 相同的 Python 依赖，在新终端从仓库根目录运行。
+
+```bash
+cd replication/exploration
 python -B run.py
 python -B stats.py
 python -B witness.py
 ```
-
-| 对应内容 | 脚本及结果 |
-|---|---|
-| 两个基础案例、构造例及附录 | `audit.py` 对照历史 Excel 和逐行决策。用 `output/case1_covers.csv` 和 `case2_covers.csv` 查看余项边界，历史工作簿的跨度还包含正向组态。 |
-| 第 6–7 节及 S6 | `published.py` 用直接枚举核对向量 DP，读取 `inputs/` 与 [三张新增真值表和来源](replication/inputs/published/)，输出至 [output/published/](replication/output/published/)。 |
-| 正确性 | `verify.py` 核对 6,905 张小型表和大整数计数。 |
-| 计算性能及 S3 | `summary.py` 汇总已存耗时，`recheck.py` 重算 300 张图的结果和状态数。仅在副本中运行 `performance.py` 重新计时，会覆盖 `performance.csv` 和 `environment.txt`。设计参数见 `inputs/design.csv`。 |
-| S5 | [exploration/](replication/exploration/) 中 `run.py` 生成 profiles.csv 和 compatible.csv，`stats.py` 汇总至 summary.csv，`witness.py` 核验构造例，对照 witnesses.txt。 |
-| 辅助模块 | 复现目录内的 core.py、vector_dp.py、bench.py、check.py 提供冻结的审查、计数、基准和小表测试函数。只按上表运行入口，保留各目录内的同名模块。 |
-
-**结果核对**　summary.csv 给出五项研究汇总，五个同名案例 CSV 给出逐行结果。学校案例有 15 组覆盖、6 个布尔函数。school_functions.csv 给出对应关系，school_equal_functions.csv 比较同函数记录的排除原因，school_tiebreak.csv 给出文字数筛选前后的判断。audit.txt 和 verify.txt 为参考日志。
-
-**可选的 S1.1 校验**　公开复现从真值表开始。持有校准后学校数据时，可在 replication 目录运行 `python school_check.py "数据路径.csv" gb18030`。首列为学校编号，其余字段见 S1.1，可按实际编码改用 utf-8-sig。项目不分发逐校原始记录。
 
 **软件自检**　在根目录安装完整版依赖后，运行 `python -B test_cases.py` 和 `python -B test_interface.py`。前者对照参考计数，后者测试界面筛选。
 

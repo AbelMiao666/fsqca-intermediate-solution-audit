@@ -664,6 +664,20 @@ def pi_chart_dataframe(data: TruthTableData,
     return pd.DataFrame(rows)
 
 
+def selected_dependence(admitted, frequencies, k):
+    """Conditional mean loss of admissions, excluding the selected record."""
+    if k < 1:
+        raise ValueError("No records")
+    lost = {row: k - int(frequencies[row]) for row in admitted}
+    total = sum(lost.values())
+    return lost, total, total / (k - 1) if k > 1 else "NA"
+
+
+def record_frequencies(records):
+    from collections import Counter
+    return Counter(row for record in records for row in record.used_remainders)
+
+
 def make_report(data: TruthTableData,
                 complex_covers: List[Cover],
                 pars_covers: List[Cover],
@@ -729,8 +743,10 @@ def make_report(data: TruthTableData,
         for i, cov in enumerate(pars_covers, start=1)
     ])
 
+    frequencies = record_frequencies(pair_results)
     inter_rows = []
     for ridx, r in enumerate(pair_results, start=1):
+        _, omissions, score = selected_dependence(r.used_remainders, frequencies, len(pair_results))
         inter_rows.append({
             "record_id": ridx,
             "complex_id": r.complex_id,
@@ -746,6 +762,9 @@ def make_report(data: TruthTableData,
             "|G^A_ij|": len(r.GA),
             "|G^B_ij|": len(r.GB),
             "admitted_remainders_Eij": minterm_list_str(r.used_remainders, conditions),
+            "alternatives": len(pair_results) - 1,
+            "omissions": omissions,
+            "L_sel": score,
             "G^A_ij": minterm_list_str(r.GA, conditions),
             "G^B_ij": minterm_list_str(r.GB, conditions),
         })
